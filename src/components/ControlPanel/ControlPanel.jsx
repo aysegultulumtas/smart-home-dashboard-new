@@ -60,7 +60,7 @@ const ControlPanel = ({ theme }) => {
   return (
     <div className={`space-y-6 animate-fadeIn ${theme}`}>
       
-      {/* Üst Kısım: Hava Durumu ve Ortam Özeti (Hero Widget) */}
+      {/* Üst Kısım: Hava Durumu ve Ortam Özeti  */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         
         {/* Hava Durumu Ana Kartı */}

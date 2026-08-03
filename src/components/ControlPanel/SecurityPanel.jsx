@@ -20,7 +20,7 @@ const SecurityPanel = ({ theme }) => {
     const isCurrentlyArmed = devices.security.isArmed;
     updateDeviceState('security', null, { isArmed: !isCurrentlyArmed });
     
-    // Sistem aktifleştirilirken tüm kapıları otomatik kilitle (Güzel bir UX detayı)
+    // Sistem aktifleştirilirken tüm kapıları otomatik kilitle 
     if (!isCurrentlyArmed) {
       Object.keys(devices.doors).forEach(doorId => {
         updateDeviceState('doors', doorId, { isLocked: true });
