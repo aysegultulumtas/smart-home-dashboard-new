@@ -46,16 +46,16 @@ Ayşegül Tulumtaş
 ## Screenshots
 
 1. **Dashboard Overview:**
-   ![Image 1](./images/image 1.png)
+   ![Image 1](./images/image1.png)
 
 2. **Interface View 2:**
    ![Image 2](./images/image2.png)
 
 3. **Interface View 3:**
-   ![Image 3](./images/image 3.png)
+   ![Image 3](./images/image3.png)
 
 4. **Interface View 4:**
-   ![Image 4](./images/image 4.png)
+   ![Image 4](./images/image4.png)
 
 5. **Interface View 5:**
-   ![Image 5](./images/image 5.png)
+   ![Image 5](./images/image5.png)
