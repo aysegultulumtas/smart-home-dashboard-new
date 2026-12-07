@@ -2,7 +2,16 @@ import { homeReducer, type HomeAction } from '../state/homeReducer';
 import { totalPowerKw } from '../simulation/power';
 import { inClockRange, isWeekday, minuteOfDay, parseClock } from '../simulation/time';
 import type {
-  Comparison, DeviceKey, HomeState, LightId, Metric, Rule, RuleAction, RuleCondition, SensorEvent, SwitchableSmartDeviceId
+  Comparison,
+  DeviceKey,
+  HomeState,
+  LightId,
+  Metric,
+  Rule,
+  RuleAction,
+  RuleCondition,
+  SensorEvent,
+  SwitchableSmartDeviceId
 } from '../types';
 import { describeAction } from './describe';
 
@@ -10,12 +19,18 @@ export const METRICS: Metric[] = ['power', 'insideTemp', 'outsideTemp', 'humidit
 
 export const metricValue = (s: HomeState, metric: Metric): number => {
   switch (metric) {
-    case 'power': return totalPowerKw(s);
-    case 'insideTemp': return s.weather.inside;
-    case 'outsideTemp': return s.weather.outside;
-    case 'humidity': return s.weather.humidity;
-    case 'aqi': return s.weather.aqi;
-    case 'battery': return s.robotVacuum.batteryLevel;
+    case 'power':
+      return totalPowerKw(s);
+    case 'insideTemp':
+      return s.weather.inside;
+    case 'outsideTemp':
+      return s.weather.outside;
+    case 'humidity':
+      return s.weather.humidity;
+    case 'aqi':
+      return s.weather.aqi;
+    case 'battery':
+      return s.robotVacuum.batteryLevel;
   }
 };
 
@@ -44,11 +59,16 @@ export const deviceAction = (device: DeviceKey, on: boolean): HomeAction => {
 
 export const toHomeActions = (action: RuleAction, event: SensorEvent | undefined): HomeAction[] => {
   switch (action.kind) {
-    case 'device': return [deviceAction(action.device, action.on)];
-    case 'setTemp': return [{ type: 'UPDATE_DEVICE', category: action.device, patch: { isOn: true, temperature: action.value } }];
-    case 'scene': return [{ type: 'ACTIVATE_SCENE', scene: action.scene }];
-    case 'arm': return [{ type: 'SET_SECURITY_ARMED', armed: action.armed }];
-    case 'powerMode': return [{ type: 'UPDATE_DEVICE', category: 'powerMode', patch: { mode: action.mode } }];
+    case 'device':
+      return [deviceAction(action.device, action.on)];
+    case 'setTemp':
+      return [{ type: 'UPDATE_DEVICE', category: action.device, patch: { isOn: true, temperature: action.value } }];
+    case 'scene':
+      return [{ type: 'ACTIVATE_SCENE', scene: action.scene }];
+    case 'arm':
+      return [{ type: 'SET_SECURITY_ARMED', armed: action.armed }];
+    case 'powerMode':
+      return [{ type: 'UPDATE_DEVICE', category: 'powerMode', patch: { mode: action.mode } }];
     case 'eventRoomLight':
       return event?.kind === 'motion' ? [{ type: 'UPDATE_LIGHT', id: event.room, patch: { isOn: action.on } }] : [];
   }
@@ -56,10 +76,14 @@ export const toHomeActions = (action: RuleAction, event: SensorEvent | undefined
 
 const conditionHolds = (c: RuleCondition, s: HomeState): boolean => {
   switch (c.kind) {
-    case 'metric': return compare(metricValue(s, c.metric), c.op, c.value);
-    case 'timeRange': return inClockRange(s.sim.time, c.from, c.to);
-    case 'weekdays': return isWeekday(s.sim.time);
-    case 'armed': return s.security.isArmed === c.armed;
+    case 'metric':
+      return compare(metricValue(s, c.metric), c.op, c.value);
+    case 'timeRange':
+      return inClockRange(s.sim.time, c.from, c.to);
+    case 'weekdays':
+      return isWeekday(s.sim.time);
+    case 'armed':
+      return s.security.isArmed === c.armed;
   }
 };
 

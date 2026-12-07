@@ -1,4 +1,18 @@
-import { DoorOpen, Flame, HeartPulse, Lock, LockOpen, PersonStanding, ShieldAlert, ShieldCheck, ShieldOff, Siren, Video, VideoOff, type LucideIcon } from 'lucide-react';
+import {
+  DoorOpen,
+  Flame,
+  HeartPulse,
+  Lock,
+  LockOpen,
+  PersonStanding,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldOff,
+  Siren,
+  Video,
+  VideoOff,
+  type LucideIcon
+} from 'lucide-react';
 import { useSmartHome } from '../../context/SmartHomeContext';
 import { formatClock } from '../../simulation/time';
 import type { EmergencyKind, SecurityAlert } from '../../types';
@@ -47,7 +61,12 @@ const SecurityPanel = () => {
     <div className="space-y-6">
       <section className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
-          <div className={cx('flex h-10 w-10 items-center justify-center rounded-md', isArmed ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground')}>
+          <div
+            className={cx(
+              'flex h-10 w-10 items-center justify-center rounded-md',
+              isArmed ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground'
+            )}
+          >
             <StatusIcon className="h-5 w-5" aria-hidden />
           </div>
           <div>
@@ -57,21 +76,32 @@ const SecurityPanel = () => {
             </p>
           </div>
         </div>
-        <Button variant={isArmed ? 'secondary' : 'primary'} onClick={() => dispatch({ type: 'SET_SECURITY_ARMED', armed: !isArmed })}>
+        <Button
+          variant={isArmed ? 'secondary' : 'primary'}
+          onClick={() => dispatch({ type: 'SET_SECURITY_ARMED', armed: !isArmed })}
+        >
           {isArmed ? 'Devre dışı bırak' : 'Sistemi kur'}
         </Button>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
-          <Card title="Kameralar" description={`${CAMERAS.filter((c) => c.online).length} / ${CAMERAS.length} çevrimiçi`}>
+          <Card
+            title="Kameralar"
+            description={`${CAMERAS.filter((c) => c.online).length} / ${CAMERAS.length} çevrimiçi`}
+          >
             <div className="grid grid-cols-2 gap-3">
               {CAMERAS.map((camera) => {
                 const Icon = camera.online ? Video : VideoOff;
                 return (
-                  <div key={camera.id} className="flex aspect-video flex-col justify-between rounded-md border border-border bg-muted/50 p-3">
+                  <div
+                    key={camera.id}
+                    className="flex aspect-video flex-col justify-between rounded-md border border-border bg-muted/50 p-3"
+                  >
                     <div className="flex items-center justify-between">
-                      <Badge tone={camera.online ? 'success' : 'neutral'}>{camera.online ? 'Canlı' : 'Çevrimdışı'}</Badge>
+                      <Badge tone={camera.online ? 'success' : 'neutral'}>
+                        {camera.online ? 'Canlı' : 'Çevrimdışı'}
+                      </Badge>
                       {camera.recording && (
                         <span className="flex items-center gap-1 text-[11px] font-medium text-danger">
                           <span className="h-1.5 w-1.5 rounded-full bg-danger" aria-hidden /> Kayıt
@@ -113,7 +143,9 @@ const SecurityPanel = () => {
                     <Icon className={cx('h-4 w-4', door.isLocked ? 'text-success' : 'text-warning')} aria-hidden />
                     <div>
                       <p className="text-sm">{door.name}</p>
-                      <p className="text-xs text-muted-foreground">{door.isLocked ? 'Kilitli' : 'Kilit açık'} · son erişim {door.lastAccess}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {door.isLocked ? 'Kilitli' : 'Kilit açık'} · son erişim {door.lastAccess}
+                      </p>
                     </div>
                   </div>
                   <Switch
@@ -150,7 +182,9 @@ const SecurityPanel = () => {
                         <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
                         <div className="min-w-0">
                           <p className="truncate text-sm">{label}</p>
-                          <p className="text-xs text-muted-foreground">{alert.location} · {alert.time}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {alert.location} · {alert.time}
+                          </p>
                         </div>
                       </div>
                       <Badge tone={alert.status === 'active' ? 'danger' : 'success'}>

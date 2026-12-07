@@ -35,11 +35,7 @@ export const SmartHomeProvider = ({ children }: { children: ReactNode }) => {
 
   const voice = useVoiceControl(dispatch);
 
-  return (
-    <SmartHomeContext.Provider value={{ devices, dispatch, ...voice }}>
-      {children}
-    </SmartHomeContext.Provider>
-  );
+  return <SmartHomeContext.Provider value={{ devices, dispatch, ...voice }}>{children}</SmartHomeContext.Provider>;
 };
 
 export const useSmartHome = (): SmartHomeContextValue => {

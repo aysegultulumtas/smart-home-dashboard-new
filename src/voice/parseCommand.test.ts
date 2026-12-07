@@ -29,7 +29,10 @@ describe('parseCommand', () => {
   });
 
   test('robot süpürgeyi başlatır, durdurur ve şarja gönderir', () => {
-    expect(parseCommand('robot süpürgeyi başlat')[0]).toMatchObject({ category: 'robotVacuum', patch: { isOn: true, status: 'cleaning' } });
+    expect(parseCommand('robot süpürgeyi başlat')[0]).toMatchObject({
+      category: 'robotVacuum',
+      patch: { isOn: true, status: 'cleaning' }
+    });
     expect(parseCommand('süpürgeyi durdur')[0]).toMatchObject({ patch: { isOn: false, status: 'idle' } });
     expect(parseCommand('robotu şarj istasyonuna gönder')[0]).toMatchObject({ patch: { status: 'charging' } });
   });

@@ -57,7 +57,11 @@ const AutomationPanel = () => {
             description={`${rules.filter((r) => r.enabled).length} etkin · simülasyonun her dakikasında ve her sensör olayında değerlendirilir`}
             bodyClassName="divide-y divide-border p-0"
           >
-            {rules.length === 0 && <div className="p-5"><EmptyState>Henüz kural yok.</EmptyState></div>}
+            {rules.length === 0 && (
+              <div className="p-5">
+                <EmptyState>Henüz kural yok.</EmptyState>
+              </div>
+            )}
             {rules.map((rule) => (
               <article key={rule.id} className={cx('flex items-start gap-4 px-5 py-4', !rule.enabled && 'opacity-60')}>
                 <div className="min-w-0 flex-1">
@@ -76,11 +80,26 @@ const AutomationPanel = () => {
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
-                  <Switch label={`${rule.name} kuralı`} checked={rule.enabled} onChange={() => dispatch({ type: 'TOGGLE_RULE', id: rule.id })} />
-                  <Button size="icon" variant="ghost" className="ml-2" onClick={() => setEditing(rule)} aria-label={`${rule.name} kuralını düzenle`}>
+                  <Switch
+                    label={`${rule.name} kuralı`}
+                    checked={rule.enabled}
+                    onChange={() => dispatch({ type: 'TOGGLE_RULE', id: rule.id })}
+                  />
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="ml-2"
+                    onClick={() => setEditing(rule)}
+                    aria-label={`${rule.name} kuralını düzenle`}
+                  >
                     <Pencil className="h-4 w-4" />
                   </Button>
-                  <Button size="icon" variant="ghost" onClick={() => remove(rule)} aria-label={`${rule.name} kuralını sil`}>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => remove(rule)}
+                    aria-label={`${rule.name} kuralını sil`}
+                  >
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
@@ -93,12 +112,16 @@ const AutomationPanel = () => {
       {tab === 'log' && (
         <Card title="Olay günlüğü" description="Son 100 kayıt · simüle zaman">
           {log.length === 0 ? (
-            <EmptyState>Henüz olay yok. Simülasyon ilerledikçe kural tetiklenmeleri ve alarmlar burada görünür.</EmptyState>
+            <EmptyState>
+              Henüz olay yok. Simülasyon ilerledikçe kural tetiklenmeleri ve alarmlar burada görünür.
+            </EmptyState>
           ) : (
             <ul className="divide-y divide-border">
               {log.map((entry) => (
                 <li key={entry.id} className="flex items-start gap-3 py-2.5 text-sm first:pt-0 last:pb-0">
-                  <span className="w-28 shrink-0 text-xs tabular-nums text-muted-foreground">{formatDateTime(entry.time)}</span>
+                  <span className="w-28 shrink-0 text-xs tabular-nums text-muted-foreground">
+                    {formatDateTime(entry.time)}
+                  </span>
                   <Badge tone={entry.kind === 'security' ? 'danger' : entry.kind === 'rule' ? 'primary' : 'neutral'}>
                     {entry.kind === 'security' ? 'Alarm' : entry.kind === 'rule' ? 'Kural' : 'Cihaz'}
                   </Badge>

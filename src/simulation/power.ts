@@ -71,5 +71,4 @@ export const totalPowerKw = (s: HomeState): number => {
 };
 
 /** Güç modu uygulanmadan toplam (kW); eko mod tasarrufunu hesaplamak için. */
-export const rawPowerKw = (s: HomeState): number =>
-  powerBreakdown(s).reduce((w, i) => w + i.watts, 0) / 1000;
+export const rawPowerKw = (s: HomeState): number => powerBreakdown(s).reduce((w, i) => w + i.watts, 0) / 1000;

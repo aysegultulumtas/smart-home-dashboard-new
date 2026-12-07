@@ -11,7 +11,10 @@ const VoiceControl = () => {
   return (
     <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end gap-2">
       {lastCommand && (
-        <div className="max-w-xs rounded-md border border-border bg-card px-3 py-2 text-xs shadow-sm" aria-live="polite">
+        <div
+          className="max-w-xs rounded-md border border-border bg-card px-3 py-2 text-xs shadow-sm"
+          aria-live="polite"
+        >
           <span className="text-muted-foreground">Son komut: </span>
           {lastCommand}
         </div>

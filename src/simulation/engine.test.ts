@@ -55,7 +55,10 @@ describe('simülasyon motoru', () => {
   });
 
   test('eko mod tüketimi düşürür ve tasarrufu sayar', () => {
-    const on = { ...INITIAL_STATE.smartDevices, waterHeater: { ...INITIAL_STATE.smartDevices.waterHeater, isOn: true } };
+    const on = {
+      ...INITIAL_STATE.smartDevices,
+      waterHeater: { ...INITIAL_STATE.smartDevices.waterHeater, isOn: true }
+    };
     const normal = simulate(at(2026, 0, 5, 10, 0, { smartDevices: on }), 60, 1);
     const eco = simulate(at(2026, 0, 5, 10, 0, { smartDevices: on, powerMode: { mode: 'eco' } }), 60, 1);
     expect(eco.energy.todayKwh).toBeLessThan(normal.energy.todayKwh);

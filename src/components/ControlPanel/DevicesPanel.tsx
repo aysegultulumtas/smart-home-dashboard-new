@@ -1,4 +1,16 @@
-import { AirVent, Coffee, Droplets, Fan, Lightbulb, Music, Thermometer, Tv, UtensilsCrossed, WashingMachine, type LucideIcon } from 'lucide-react';
+import {
+  AirVent,
+  Coffee,
+  Droplets,
+  Fan,
+  Lightbulb,
+  Music,
+  Thermometer,
+  Tv,
+  UtensilsCrossed,
+  WashingMachine,
+  type LucideIcon
+} from 'lucide-react';
 import { useSmartHome } from '../../context/SmartHomeContext';
 import type { LightId, SwitchableSmartDeviceId } from '../../types';
 import { Card, Switch, cx } from '../ui';
@@ -36,9 +48,21 @@ const DevicesPanel = () => {
       name: 'Mutfak',
       devices: [
         { type: 'light', id: 'kitchen', name: 'Tavan ışığı', icon: Lightbulb, isOn: devices.lights.kitchen.isOn },
-        { type: 'airConditioner', id: 'airConditioner', name: 'Klima', icon: AirVent, isOn: devices.airConditioner.isOn },
+        {
+          type: 'airConditioner',
+          id: 'airConditioner',
+          name: 'Klima',
+          icon: AirVent,
+          isOn: devices.airConditioner.isOn
+        },
         { type: 'smartDevice', id: 'coffee', name: 'Kahve makinesi', icon: Coffee, isOn: sd.coffee.isOn },
-        { type: 'smartDevice', id: 'dishwasher', name: 'Bulaşık makinesi', icon: UtensilsCrossed, isOn: sd.dishwasher.isOn }
+        {
+          type: 'smartDevice',
+          id: 'dishwasher',
+          name: 'Bulaşık makinesi',
+          icon: UtensilsCrossed,
+          isOn: sd.dishwasher.isOn
+        }
       ]
     },
     {
@@ -55,7 +79,13 @@ const DevicesPanel = () => {
       devices: [
         { type: 'light', id: 'bathroom', name: 'Tavan ışığı', icon: Lightbulb, isOn: devices.lights.bathroom.isOn },
         { type: 'smartDevice', id: 'waterHeater', name: 'Termosifon', icon: Droplets, isOn: sd.waterHeater.isOn },
-        { type: 'smartDevice', id: 'washingMachine', name: 'Çamaşır makinesi', icon: WashingMachine, isOn: sd.washingMachine.isOn }
+        {
+          type: 'smartDevice',
+          id: 'washingMachine',
+          name: 'Çamaşır makinesi',
+          icon: WashingMachine,
+          isOn: sd.washingMachine.isOn
+        }
       ]
     }
   ];
@@ -85,10 +115,17 @@ const DevicesPanel = () => {
             {room.devices.map((device) => (
               <div key={device.id} className="flex items-center justify-between px-5 py-3">
                 <div className="flex items-center gap-3">
-                  <device.icon className={cx('h-4 w-4', device.isOn ? 'text-primary' : 'text-muted-foreground')} aria-hidden />
+                  <device.icon
+                    className={cx('h-4 w-4', device.isOn ? 'text-primary' : 'text-muted-foreground')}
+                    aria-hidden
+                  />
                   <span className="text-sm">{device.name}</span>
                 </div>
-                <Switch label={`${room.name} – ${device.name}`} checked={device.isOn} onChange={(isOn) => setPower(device, isOn)} />
+                <Switch
+                  label={`${room.name} – ${device.name}`}
+                  checked={device.isOn}
+                  onChange={(isOn) => setPower(device, isOn)}
+                />
               </div>
             ))}
           </Card>

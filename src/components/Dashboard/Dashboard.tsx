@@ -31,7 +31,11 @@ const Dashboard = () => {
   const toggleLight = (id: LightId) =>
     dispatch({ type: 'UPDATE_LIGHT', id, patch: { isOn: !devices.lights[id].isOn } });
   const setTarget = (temperature: number) =>
-    dispatch({ type: 'UPDATE_DEVICE', category: 'thermostat', patch: { temperature: Math.min(30, Math.max(10, temperature)) } });
+    dispatch({
+      type: 'UPDATE_DEVICE',
+      category: 'thermostat',
+      patch: { temperature: Math.min(30, Math.max(10, temperature)) }
+    });
   const activeAlerts = security.alerts.filter((a) => a.status === 'active').length;
 
   const onRoomKey = (e: KeyboardEvent, id: LightId) => {
@@ -48,9 +52,18 @@ const Dashboard = () => {
           label="İç sıcaklık"
           value={formatNumber(weather.inside)}
           unit="°C"
-          hint={thermostat.isOn ? `Hedef ${thermostat.temperature} °C · ${isHeating(devices) ? 'ısıtılıyor' : 'beklemede'}` : 'Termostat kapalı'}
+          hint={
+            thermostat.isOn
+              ? `Hedef ${thermostat.temperature} °C · ${isHeating(devices) ? 'ısıtılıyor' : 'beklemede'}`
+              : 'Termostat kapalı'
+          }
         />
-        <Stat label="Dış sıcaklık" value={formatNumber(weather.outside)} unit="°C" hint={`Nem %${Math.round(weather.humidity)}`} />
+        <Stat
+          label="Dış sıcaklık"
+          value={formatNumber(weather.outside)}
+          unit="°C"
+          hint={`Nem %${Math.round(weather.humidity)}`}
+        />
         <Stat
           label="Anlık tüketim"
           value={formatNumber(totalPowerKw(devices), 2)}
@@ -132,7 +145,10 @@ const Dashboard = () => {
                   dispatch({
                     type: 'UPDATE_DEVICE',
                     category: 'robotVacuum',
-                    patch: vacuum.status === 'cleaning' ? { isOn: false, status: 'idle' } : { isOn: true, status: 'cleaning', isCharging: false }
+                    patch:
+                      vacuum.status === 'cleaning'
+                        ? { isOn: false, status: 'idle' }
+                        : { isOn: true, status: 'cleaning', isCharging: false }
                   })
                 }
               >
@@ -151,11 +167,23 @@ const Dashboard = () => {
             <div>
               <p className="text-sm font-medium">Termostat</p>
               <div className="mt-1 flex items-center gap-1.5">
-                <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setTarget(thermostat.temperature - 1)} aria-label="Hedef sıcaklığı azalt">
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-6 w-6"
+                  onClick={() => setTarget(thermostat.temperature - 1)}
+                  aria-label="Hedef sıcaklığı azalt"
+                >
                   <Minus className="h-3.5 w-3.5" />
                 </Button>
                 <span className="w-12 text-center text-sm tabular-nums">{thermostat.temperature} °C</span>
-                <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setTarget(thermostat.temperature + 1)} aria-label="Hedef sıcaklığı artır">
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-6 w-6"
+                  onClick={() => setTarget(thermostat.temperature + 1)}
+                  aria-label="Hedef sıcaklığı artır"
+                >
                   <Plus className="h-3.5 w-3.5" />
                 </Button>
               </div>
@@ -194,7 +222,9 @@ const Dashboard = () => {
           <ul className="divide-y divide-border">
             {devices.log.slice(0, 5).map((entry) => (
               <li key={entry.id} className="flex items-center gap-3 py-2 text-sm first:pt-0 last:pb-0">
-                <span className="w-12 shrink-0 text-xs tabular-nums text-muted-foreground">{formatClock(entry.time)}</span>
+                <span className="w-12 shrink-0 text-xs tabular-nums text-muted-foreground">
+                  {formatClock(entry.time)}
+                </span>
                 <Badge tone={entry.kind === 'security' ? 'danger' : entry.kind === 'rule' ? 'primary' : 'neutral'}>
                   {entry.kind === 'security' ? 'Alarm' : entry.kind === 'rule' ? 'Kural' : 'Cihaz'}
                 </Badge>

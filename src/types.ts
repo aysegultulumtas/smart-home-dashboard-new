@@ -97,12 +97,34 @@ export interface Curtain {
 }
 
 export interface SmartDevices {
-  musicSystem: { isOn: boolean; volume: number; currentSong: string; playlist: string; bass: number; treble: number; balance: number };
+  musicSystem: {
+    isOn: boolean;
+    volume: number;
+    currentSong: string;
+    playlist: string;
+    bass: number;
+    treble: number;
+    balance: number;
+  };
   waterHeater: { isOn: boolean; temperature: number; schedule: string; energyMode: 'eco' | 'normal' };
   curtains: { livingRoom: Curtain; bedroom: Curtain };
-  smartTV: { isOn: boolean; channel: number; volume: number; currentApp: string; screenSaver: boolean; brightness: number };
+  smartTV: {
+    isOn: boolean;
+    channel: number;
+    volume: number;
+    currentApp: string;
+    screenSaver: boolean;
+    brightness: number;
+  };
   dishwasher: { isOn: boolean; program: string; timeRemaining: number; isLoaded: boolean; cycleCount: number };
-  washingMachine: { isOn: boolean; program: string; timeRemaining: number; isLoaded: boolean; temperature: number; spinSpeed: number };
+  washingMachine: {
+    isOn: boolean;
+    program: string;
+    timeRemaining: number;
+    isLoaded: boolean;
+    temperature: number;
+    spinSpeed: number;
+  };
   smartMirror: { isOn: boolean; showWeather: boolean; showNews: boolean; showCalendar: boolean; brightness: number };
   airPurifier: { isOn: boolean; mode: 'auto' | 'manual'; filterLife: number; airQuality: string; fanSpeed: number };
   coffee: { isOn: boolean; cups: number; schedule: string; waterLevel: number; beansLevel: number };
@@ -165,9 +187,7 @@ export interface EnergyStats {
   days: DailyEnergy[];
 }
 
-export type SensorEvent =
-  | { kind: 'motion'; room: LightId }
-  | { kind: 'door'; door: DoorId };
+export type SensorEvent = { kind: 'motion'; room: LightId } | { kind: 'door'; door: DoorId };
 
 export interface LogEntry {
   id: number;
@@ -183,12 +203,7 @@ export type Comparison = '>' | '<';
 
 /** Kural aksiyonlarında ve formda kullanılan, açılıp kapatılabilen cihaz anahtarları. */
 export type DeviceKey =
-  | 'allLights'
-  | `light:${LightId}`
-  | 'thermostat'
-  | 'airConditioner'
-  | 'robotVacuum'
-  | SwitchableSmartDeviceId;
+  'allLights' | `light:${LightId}` | 'thermostat' | 'airConditioner' | 'robotVacuum' | SwitchableSmartDeviceId;
 
 export type RuleTrigger =
   | { kind: 'time'; at: string }

@@ -20,7 +20,9 @@ const SimulationControls = () => {
       <div className="flex h-8 items-center gap-2 rounded-md border border-border bg-card px-3 text-xs">
         <Clock className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
         <span className="text-muted-foreground">{formatSimDate(time)}</span>
-        <span className="font-semibold tabular-nums" aria-label="Simülasyon saati">{formatClock(time)}</span>
+        <span className="font-semibold tabular-nums" aria-label="Simülasyon saati">
+          {formatClock(time)}
+        </span>
       </div>
       <Button
         size="icon"

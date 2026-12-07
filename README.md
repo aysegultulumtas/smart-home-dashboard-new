@@ -1,39 +1,79 @@
 # Smart Home Dashboard
 
-A smart home control panel backed by an in-browser **simulation engine** and a **rule engine**. Devices, climate and energy use change over simulated time, and user-defined automation rules react to them — no backend required.
+[![CI](https://github.com/aysegultulumtas/smart-home-dashboard-new/actions/workflows/ci.yml/badge.svg)](https://github.com/aysegultulumtas/smart-home-dashboard-new/actions/workflows/ci.yml)
 
-## Key Features
-- **Simulation engine** — a deterministic, seeded minute-by-minute model: outdoor temperature follows a daily curve, indoor temperature leaks toward it and is driven by the thermostat / AC, air quality drifts, the robot vacuum drains and recharges its battery, and motion/door sensor events are generated. Speed: 1 min/s, 10 min/s or 1 h/s; pausable.
-- **Rule engine** — `trigger → conditions (AND / OR) → actions`.
-  - Triggers: time of day, sensor event, threshold crossing (edge-triggered: fires once when the value crosses, not on every tick).
-  - Conditions: metric comparison, time window (supports ranges past midnight), weekdays, security state.
-  - Actions: device on/off, set temperature, scene, arm/disarm, power mode, light in the room where motion was detected.
-  - Rules can be created and edited in the UI; every firing is written to an activity log.
-- **Energy** — per-device power model, consumption integrated over time, 24 h chart (15-min averages), daily history, cost in TRY, eco-mode savings.
-- **Security** — arming locks all doors; sensor events while armed raise alerts.
-- **Turkish voice commands** via the Web Speech API.
-- State and theme persist in `localStorage`.
+A smart home control panel driven by an in-browser **simulation engine** and a **rule engine**. Climate, devices and energy use evolve over simulated time, and user-defined automation rules react to them. No backend: the whole model runs in the client as pure, deterministic TypeScript.
 
-## Tech Stack
-- **Front-End:** React 18 + TypeScript (strict)
-- **Build Tool:** Vite
-- **Styling:** Tailwind CSS with semantic design tokens (light / dark), Lucide icons, Inter
-- **Charts:** Recharts
-- **State Management:** React Context + `useReducer` with typed actions; the simulation runs inside the reducer as a pure, seeded function
-- **Voice Control:** Web Speech API (`tr-TR`) with a pure, unit-tested command parser
-- **Testing:** Vitest + Testing Library (reducer, simulation, rule engine, voice parser, UI flows)
+**Live demo:** https://aysegultulumtas.github.io/smart-home-dashboard-new/
 
-## Project Structure
+![Overview](./images/overview.png)
+
+## What it does
+
+- **Simulation engine.** Advances the house minute by minute. Outdoor temperature follows a daily curve, indoor temperature leaks toward it and is driven by the thermostat and AC, air quality drifts and is cleaned by the purifier, the robot vacuum drains and recharges, and motion / door sensors fire random events. Runs at 1 min/s, 10 min/s or 1 h/s and can be paused.
+- **Rule engine.** `trigger → conditions (AND / OR) → actions`, editable in the UI. Every firing is written to an activity log.
+- **Energy analytics.** Per-device power model, consumption integrated over time, a 24-hour chart of 15-minute averages, daily history, cost in TRY and eco-mode savings.
+- **Security.** Arming locks every door; sensor events while armed raise alerts; disarming acknowledges them.
+- **Turkish voice control** through the Web Speech API ("mutfak ışığını aç", "klimayı 22 dereceye ayarla").
+- **Light and dark themes**, keyboard-operable controls, state persisted in `localStorage`.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI[React pages] -- typed actions --> D((dispatch))
+  Voice[Voice parser] -- typed actions --> D
+  Clock[1 s interval] -- "TICK(minutes, seed)" --> D
+  D --> Root[rootReducer]
+  Root -- device / rule actions --> Home[homeReducer]
+  Root -- TICK --> Sim
+
+  subgraph Sim [simulate: one step per minute]
+    direction TB
+    C[Climate] --> V[Robot vacuum] --> E[Sensor events] --> A[Alerts] --> R[Rule engine] --> En[Energy] --> L[Activity log]
+  end
+
+  R -- reuses --> Home
+  Home --> S[(HomeState)]
+  Sim --> S
+  S --> UI
+  S --> LS[(localStorage)]
 ```
-src/
-  simulation/   engine (minute step, RNG, energy), power model, time helpers
-  rules/        rule evaluation, human-readable descriptions
-  state/        reducer, localStorage persistence
-  voice/        Turkish command parser
-  components/   pages and UI primitives
+
+### Design decisions
+
+| Decision                                                                                                                   | Why                                                                                                                                              |
+| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The simulation runs **inside the reducer** as a pure function of `(state, minutes, seed)` with a seeded PRNG (mulberry32). | Same seed → same result, so the model is unit-testable and safe under React StrictMode's double-invoked reducers.                                |
+| Rule actions are translated into the **same typed actions the UI dispatches**.                                             | One code path changes device state; arming always locks the doors whether a user, a voice command or a rule did it.                              |
+| Threshold triggers are **edge-triggered** against the previous minute's metric snapshot.                                   | "Consumption above 5 kW" fires once when the line is crossed, not on every tick while it stays above.                                            |
+| The voice command parser is a **pure function** returning actions.                                                         | Fixes the original stale-closure bug (the recognizer captured the first render's state) and makes Turkish parsing testable without a microphone. |
+| **Semantic color tokens** with measured contrast.                                                                          | One component set serves both themes; text and badge colors meet WCAG AA (≥ 4.5:1).                                                              |
+| The charting library is **lazy-loaded** with the Energy page.                                                              | Initial JavaScript drops from 196 kB to 69 kB gzipped.                                                                                           |
+
+### Rule model
+
+```ts
+{
+  name: 'Motion lighting',
+  trigger: { kind: 'event', event: 'motion' },
+  conditions: [{ kind: 'timeRange', from: '18:00', to: '07:00' }], // ranges may cross midnight
+  conditionMode: 'all',                                           // 'all' = AND, 'any' = OR
+  actions: [{ kind: 'eventRoomLight', on: true }]                 // the room where motion happened
+}
 ```
 
-## Getting Started
+|            | Options                                                                                                                             |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Triggers   | time of day · sensor event (motion, door) · threshold crossing (power, indoor / outdoor temperature, humidity, AQI, vacuum battery) |
+| Conditions | metric comparison · time window · weekdays · security armed / disarmed                                                              |
+| Actions    | device on / off · set temperature · activate scene · arm / disarm · power mode · light in the event's room                          |
+
+## Tech stack
+
+React 18 · TypeScript (strict) · Vite · Tailwind CSS · Recharts · Lucide icons · Vitest + Testing Library · ESLint (incl. `jsx-a11y`) · Prettier · GitHub Actions → GitHub Pages
+
+## Getting started
 
 ```bash
 git clone https://github.com/aysegultulumtas/smart-home-dashboard-new.git
@@ -42,38 +82,54 @@ npm install
 npm run dev
 ```
 
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Start the development server |
-| `npm test` | Run the test suite |
-| `npm run typecheck` | Type-check the project |
-| `npm run build` | Type-check and build for production |
+| Command                                 | Description                               |
+| --------------------------------------- | ----------------------------------------- |
+| `npm run dev`                           | Development server                        |
+| `npm test`                              | Run the test suite                        |
+| `npm run coverage`                      | Tests with coverage report and thresholds |
+| `npm run lint` / `npm run format:check` | ESLint / Prettier checks                  |
+| `npm run typecheck`                     | TypeScript check                          |
+| `npm run build`                         | Type-check and production build           |
 
-## Voice Commands (Turkish)
-Click the microphone button (Chrome / Edge) and try:
-- "Mutfak ışığını aç" / "Tüm ışıkları kapat"
-- "Klimayı 22 dereceye ayarla" / "Termostatı 24 derece yap"
-- "Robot süpürgeyi başlat" / "Süpürgeyi şarja gönder"
+CI runs lint, format check, type check, tests with coverage thresholds and the build on every push and pull request; pushes to `main` deploy to GitHub Pages.
+
+## Testing
+
+51 tests cover the reducer, the simulation (determinism, heat balance, energy integration, day rollover, eco savings, vacuum cycle, alerts), the rule engine (time / event / threshold triggers, AND / OR conditions, default rules end to end), the Turkish command parser, the voice hook with a fake `SpeechRecognition`, and UI flows such as creating a rule and keyboard control of the floor plan. Coverage thresholds are enforced in CI, stricter for the core logic (`simulation`, `rules`, `state`, `voice`).
+
+## Voice commands (Turkish)
+
+Click the microphone button (Chrome or Edge) and try:
+
+- "Mutfak ışığını aç" · "Tüm ışıkları kapat"
+- "Klimayı 22 dereceye ayarla" · "Termostatı 24 derece yap"
+- "Robot süpürgeyi başlat" · "Süpürgeyi şarja gönder"
 - "Enerji tasarrufu moduna geç"
 
-Author
-Ayşegül Tulumtaş
+## Project structure
 
-
+```
+src/
+  simulation/   minute step, seeded RNG, power model, time helpers
+  rules/        rule evaluation and human-readable descriptions
+  state/        reducer and localStorage persistence
+  voice/        Turkish command parser
+  hooks/        Web Speech API integration
+  components/   pages and shared UI primitives
+```
 
 ## Screenshots
 
-1. **Dashboard Overview:**
-   ![Image 1](./images/image1.png)
+| Energy                                 | Automation                               |
+| -------------------------------------- | ---------------------------------------- |
+| ![Energy](./images/energy.png)         | ![Automation](./images/automation.png)   |
+| **Control (light theme)**              | **Security (light theme)**               |
+| ![Control](./images/control-light.png) | ![Security](./images/security-light.png) |
 
-2. **Interface View 2:**
-   ![Image 2](./images/image2.png)
+## Limitations
 
-3. **Interface View 3:**
-   ![Image 3](./images/image3.png)
+All data is simulated; there is no connection to real devices. Voice control depends on the browser's Web Speech API (Chrome, Edge).
 
-4. **Interface View 4:**
-   ![Image 4](./images/image4.png)
+## Author
 
-5. **Interface View 5:**
-   ![Image 5](./images/image5.png)
+Ayşegül Tulumtaş · [MIT License](./LICENSE)

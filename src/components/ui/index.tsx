@@ -101,7 +101,9 @@ const BADGE_TONES: Record<Tone, string> = {
 };
 
 export const Badge = ({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) => (
-  <span className={cx('inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium', BADGE_TONES[tone])}>
+  <span
+    className={cx('inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium', BADGE_TONES[tone])}
+  >
     {children}
   </span>
 );
@@ -135,14 +137,18 @@ interface SegmentedControlProps<T extends string | number> {
   label: string;
 }
 
-export const SegmentedControl = <T extends string | number>({ options, value, onChange, label }: SegmentedControlProps<T>) => (
-  <div role="radiogroup" aria-label={label} className="inline-flex rounded-md border border-border bg-muted p-0.5">
+export const SegmentedControl = <T extends string | number>({
+  options,
+  value,
+  onChange,
+  label
+}: SegmentedControlProps<T>) => (
+  <div role="group" aria-label={label} className="inline-flex rounded-md border border-border bg-muted p-0.5">
     {options.map((o) => (
       <button
         key={o.value}
         type="button"
-        role="radio"
-        aria-checked={o.value === value}
+        aria-pressed={o.value === value}
         onClick={() => onChange(o.value)}
         className={cx(
           'rounded px-2.5 py-1 text-xs font-medium transition-colors',
@@ -168,5 +174,7 @@ export const Field = ({ label, children, className }: { label: string; children:
 );
 
 export const EmptyState = ({ children }: { children: ReactNode }) => (
-  <p className="rounded-md border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">{children}</p>
+  <p className="rounded-md border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+    {children}
+  </p>
 );

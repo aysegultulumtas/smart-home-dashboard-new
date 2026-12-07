@@ -1,5 +1,15 @@
 import {
-  BookOpen, Bot, Briefcase, Clapperboard, LightbulbOff, Lightbulb, LogOut, Moon, Music, ShieldCheck, type LucideIcon
+  BookOpen,
+  Bot,
+  Briefcase,
+  Clapperboard,
+  LightbulbOff,
+  Lightbulb,
+  LogOut,
+  Moon,
+  Music,
+  ShieldCheck,
+  type LucideIcon
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useSmartHome } from '../../context/SmartHomeContext';
@@ -18,7 +28,8 @@ const SCENE_ICONS: Record<SceneId, LucideIcon> = {
 
 const comfortLevel = (inside: number, humidity: number): { label: string; tone: Tone } => {
   if (inside >= 20 && inside <= 24 && humidity >= 40 && humidity <= 60) return { label: 'Konforlu', tone: 'success' };
-  if (inside >= 18 && inside <= 26 && humidity >= 30 && humidity <= 70) return { label: 'Kabul edilebilir', tone: 'primary' };
+  if (inside >= 18 && inside <= 26 && humidity >= 30 && humidity <= 70)
+    return { label: 'Kabul edilebilir', tone: 'primary' };
   return { label: 'Ayar gerekli', tone: 'warning' };
 };
 
@@ -38,8 +49,18 @@ const ControlPanel = () => {
   const comfort = comfortLevel(weather.inside, weather.humidity);
 
   const quickActions: { id: string; label: string; icon: LucideIcon; action: () => void }[] = [
-    { id: 'lights-off', label: 'Tüm ışıkları kapat', icon: LightbulbOff, action: () => dispatch({ type: 'SET_ALL_LIGHTS', patch: { isOn: false } }) },
-    { id: 'lights-on', label: 'Tüm ışıkları aç', icon: Lightbulb, action: () => dispatch({ type: 'SET_ALL_LIGHTS', patch: { isOn: true } }) },
+    {
+      id: 'lights-off',
+      label: 'Tüm ışıkları kapat',
+      icon: LightbulbOff,
+      action: () => dispatch({ type: 'SET_ALL_LIGHTS', patch: { isOn: false } })
+    },
+    {
+      id: 'lights-on',
+      label: 'Tüm ışıkları aç',
+      icon: Lightbulb,
+      action: () => dispatch({ type: 'SET_ALL_LIGHTS', patch: { isOn: true } })
+    },
     {
       id: 'security',
       label: devices.security.isArmed ? 'Güvenliği kapat' : 'Güvenliği kur',
@@ -54,7 +75,10 @@ const ControlPanel = () => {
         dispatch({
           type: 'UPDATE_DEVICE',
           category: 'robotVacuum',
-          patch: devices.robotVacuum.status === 'cleaning' ? { isOn: false, status: 'idle' } : { isOn: true, status: 'cleaning', isCharging: false }
+          patch:
+            devices.robotVacuum.status === 'cleaning'
+              ? { isOn: false, status: 'idle' }
+              : { isOn: true, status: 'cleaning', isCharging: false }
         })
     }
   ];
@@ -93,7 +117,10 @@ const ControlPanel = () => {
                     scene.active ? 'border-primary bg-primary/5' : 'border-border hover:bg-muted/60'
                   )}
                 >
-                  <Icon className={cx('mt-0.5 h-4 w-4 shrink-0', scene.active ? 'text-primary' : 'text-muted-foreground')} aria-hidden />
+                  <Icon
+                    className={cx('mt-0.5 h-4 w-4 shrink-0', scene.active ? 'text-primary' : 'text-muted-foreground')}
+                    aria-hidden
+                  />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
                       <span className="text-sm font-medium">{scene.name}</span>
@@ -110,7 +137,7 @@ const ControlPanel = () => {
         <Card title="Hızlı eylemler">
           <div className="space-y-2">
             {quickActions.map(({ id, label, icon: Icon, action }) => (
-              <Button key={id} onClick={action} className="w-full justify-start">
+              <Button key={id} onClick={action} className="w-full !justify-start">
                 <Icon className="h-4 w-4 text-muted-foreground" aria-hidden />
                 {label}
               </Button>

@@ -1,9 +1,19 @@
-import { useEffect, useState, type ComponentType } from 'react';
-import { Home, LayoutDashboard, Moon, Plug, ShieldCheck, SlidersHorizontal, Sun, Workflow, Zap, type LucideIcon } from 'lucide-react';
+import { Suspense, lazy, useEffect, useState, type ComponentType } from 'react';
+import {
+  Home,
+  LayoutDashboard,
+  Moon,
+  Plug,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sun,
+  Workflow,
+  Zap,
+  type LucideIcon
+} from 'lucide-react';
 import { SmartHomeProvider } from './context/SmartHomeContext';
 import Dashboard from './components/Dashboard/Dashboard';
 import ControlPanel from './components/ControlPanel/ControlPanel';
-import EnergyPanel from './components/ControlPanel/EnergyPanel';
 import SecurityPanel from './components/ControlPanel/SecurityPanel';
 import AutomationPanel from './components/ControlPanel/AutomationPanel';
 import DevicesPanel from './components/ControlPanel/DevicesPanel';
@@ -12,6 +22,9 @@ import SimulationControls from './components/SimulationControls';
 import { cx } from './components/ui';
 import { loadTheme, saveTheme } from './state/storage';
 import type { Theme } from './types';
+
+// Grafik kütüphanesi (Recharts) yalnızca Enerji sayfası açıldığında yüklenir.
+const EnergyPanel = lazy(() => import('./components/ControlPanel/EnergyPanel'));
 
 interface Page {
   id: string;
@@ -22,12 +35,36 @@ interface Page {
 }
 
 const PAGES: Page[] = [
-  { id: 'overview', name: 'Genel bakış', description: 'Kat planı ve evin anlık durumu', icon: LayoutDashboard, component: Dashboard },
-  { id: 'control', name: 'Kontrol', description: 'İklim, sahneler ve hızlı eylemler', icon: SlidersHorizontal, component: ControlPanel },
+  {
+    id: 'overview',
+    name: 'Genel bakış',
+    description: 'Kat planı ve evin anlık durumu',
+    icon: LayoutDashboard,
+    component: Dashboard
+  },
+  {
+    id: 'control',
+    name: 'Kontrol',
+    description: 'İklim, sahneler ve hızlı eylemler',
+    icon: SlidersHorizontal,
+    component: ControlPanel
+  },
   { id: 'devices', name: 'Cihazlar', description: 'Odalara göre cihaz kontrolü', icon: Plug, component: DevicesPanel },
   { id: 'energy', name: 'Enerji', description: 'Tüketim, maliyet ve güç modu', icon: Zap, component: EnergyPanel },
-  { id: 'security', name: 'Güvenlik', description: 'Alarm sistemi, kapılar ve olaylar', icon: ShieldCheck, component: SecurityPanel },
-  { id: 'automation', name: 'Otomasyon', description: 'Kurallar ve olay günlüğü', icon: Workflow, component: AutomationPanel }
+  {
+    id: 'security',
+    name: 'Güvenlik',
+    description: 'Alarm sistemi, kapılar ve olaylar',
+    icon: ShieldCheck,
+    component: SecurityPanel
+  },
+  {
+    id: 'automation',
+    name: 'Otomasyon',
+    description: 'Kurallar ve olay günlüğü',
+    icon: Workflow,
+    component: AutomationPanel
+  }
 ];
 
 const SmartHomeApp = () => {
@@ -58,7 +95,10 @@ const SmartHomeApp = () => {
             </div>
           </div>
 
-          <nav aria-label="Bölümler" className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-1 md:flex-col md:overflow-visible md:pb-0 md:pt-2">
+          <nav
+            aria-label="Bölümler"
+            className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-1 md:flex-col md:overflow-visible md:pb-0 md:pt-2"
+          >
             {PAGES.map((p) => (
               <button
                 key={p.id}
@@ -67,7 +107,9 @@ const SmartHomeApp = () => {
                 aria-current={p.id === page.id ? 'page' : undefined}
                 className={cx(
                   'flex shrink-0 items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors',
-                  p.id === page.id ? 'bg-muted font-medium text-foreground' : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
+                  p.id === page.id
+                    ? 'bg-muted font-medium text-foreground'
+                    : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
                 )}
               >
                 <p.icon className="h-4 w-4" aria-hidden />
@@ -108,7 +150,9 @@ const SmartHomeApp = () => {
           </header>
 
           <main className="mx-auto max-w-6xl p-6 pb-24">
-            <ActivePage />
+            <Suspense fallback={<p className="text-sm text-muted-foreground">Yükleniyor…</p>}>
+              <ActivePage />
+            </Suspense>
           </main>
         </div>
 

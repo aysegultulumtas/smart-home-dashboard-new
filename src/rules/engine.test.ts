@@ -58,7 +58,9 @@ describe('kural motoru', () => {
       trigger: { kind: 'threshold', metric: 'insideTemp', op: '<', value: 18 },
       actions: [{ kind: 'setTemp', device: 'thermostat', value: 22 }]
     });
-    const s = withRules([threshold], new Date(2026, 0, 5, 3, 0), { weather: { ...INITIAL_STATE.weather, inside: 17.9 } });
+    const s = withRules([threshold], new Date(2026, 0, 5, 3, 0), {
+      weather: { ...INITIAL_STATE.weather, inside: 17.9 }
+    });
     const prevAbove = { ...snapshotMetrics(s), insideTemp: 18.1 };
     const prevBelow = { ...snapshotMetrics(s), insideTemp: 17.95 };
 
@@ -70,7 +72,10 @@ describe('kural motoru', () => {
   });
 
   test('hareket olayı, olayın olduğu odanın ışığını açar', () => {
-    const motion = rule({ trigger: { kind: 'event', event: 'motion' }, actions: [{ kind: 'eventRoomLight', on: true }] });
+    const motion = rule({
+      trigger: { kind: 'event', event: 'motion' },
+      actions: [{ kind: 'eventRoomLight', on: true }]
+    });
     const s = withRules([motion], new Date(2026, 0, 5, 21, 0));
     const result = evaluateRules(s, snapshotMetrics(s), [{ kind: 'motion', room: 'bedroom' }]);
     expect(result.state.lights.bedroom.isOn).toBe(true);
@@ -104,5 +109,14 @@ describe('kural motoru', () => {
     expect(end.smartDevices.waterHeater.isOn).toBe(false);
     expect(end.smartDevices.coffee.isOn).toBe(false);
     expect(end.powerMode.mode).toBe('eco');
+  });
+
+  test('varsayılan kurallarla gece kurulan sistem sabah 07:00 de kapanır', () => {
+    const start = { ...INITIAL_STATE, sim: { ...INITIAL_STATE.sim, time: new Date(2026, 0, 5, 22, 0).getTime() } };
+    const night = simulate(start, 3 * 60, 3); // 01:00
+    expect(night.security.isArmed).toBe(true);
+    const morning = simulate(night, 6 * 60 + 30, 3); // 07:30
+    expect(morning.security.isArmed).toBe(false);
+    expect(morning.security.alerts.some((a) => a.status === 'active')).toBe(false);
   });
 });

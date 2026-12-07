@@ -75,9 +75,28 @@ describe('App', () => {
     expect(screen.getByText('Saat 19:30 olduğunda')).toBeInTheDocument();
   });
 
-  test('enerji sayfası veri yokken boş durum gösterir', () => {
+  test('enerji sayfası veri yokken boş durum gösterir', async () => {
     render(<App />);
     openPage('Enerji');
-    expect(screen.getByText(/Veri toplanıyor/)).toBeInTheDocument();
+    expect(await screen.findByText(/Veri toplanıyor/)).toBeInTheDocument();
+  });
+
+  test('kat planında oda tıklama ve klavye ile ışık açılıp kapanır', () => {
+    render(<App />);
+    const kitchen = screen.getByRole('button', { name: 'Mutfak ışığı' });
+    fireEvent.click(kitchen);
+    expect(kitchen).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.keyDown(kitchen, { key: 'Enter' });
+    expect(kitchen).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('cihazlar sayfasındaki anahtarlar cihazı açar', () => {
+    render(<App />);
+    openPage('Cihazlar');
+    const tv = screen.getByRole('switch', { name: 'Oturma odası – Akıllı TV' });
+    expect(tv).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(tv);
+    expect(tv).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText('1 / 4 cihaz açık')).toBeInTheDocument();
   });
 });

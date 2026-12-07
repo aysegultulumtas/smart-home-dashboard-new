@@ -19,7 +19,7 @@ export const createRng = (seed: number) => {
 type Rng = () => number;
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
-const pick = <T,>(items: readonly T[], rng: Rng): T => items[Math.floor(rng() * items.length)];
+const pick = <T>(items: readonly T[], rng: Rng): T => items[Math.floor(rng() * items.length)];
 
 // Fiziksel model sabitleri (dakika başına)
 const INSULATION_LEAK = 0.002; // iç sıcaklığın dış sıcaklığa yaklaşma oranı
@@ -35,7 +35,12 @@ const MAX_ALERTS = 30;
 
 const ROOMS: LightId[] = ['livingRoom', 'kitchen', 'bedroom', 'bathroom'];
 const DOORS: DoorId[] = ['main', 'backyard'];
-const ROOM_NAMES: Record<LightId, string> = { livingRoom: 'Oturma Odası', kitchen: 'Mutfak', bedroom: 'Yatak Odası', bathroom: 'Banyo' };
+const ROOM_NAMES: Record<LightId, string> = {
+  livingRoom: 'Oturma Odası',
+  kitchen: 'Mutfak',
+  bedroom: 'Yatak Odası',
+  bathroom: 'Banyo'
+};
 
 /** Gün içinde 03:00'te en düşük (8 °C), 15:00'te en yüksek (20 °C) olan dış sıcaklık. */
 export const outsideTemperature = (time: number) => {
@@ -77,13 +82,19 @@ const stepVacuum = (s: HomeState): { state: HomeState; message?: string } => {
     const cleanedArea = v.cleanedArea + 1.2;
     if (cleanedArea >= v.totalArea) {
       return {
-        state: { ...s, robotVacuum: { ...v, batteryLevel, cleanedArea: 0, isOn: false, status: 'charging', isCharging: true } },
+        state: {
+          ...s,
+          robotVacuum: { ...v, batteryLevel, cleanedArea: 0, isOn: false, status: 'charging', isCharging: true }
+        },
         message: 'Robot süpürge temizliği tamamladı, şarja döndü'
       };
     }
     if (batteryLevel <= 15) {
       return {
-        state: { ...s, robotVacuum: { ...v, batteryLevel, cleanedArea, isOn: false, status: 'charging', isCharging: true } },
+        state: {
+          ...s,
+          robotVacuum: { ...v, batteryLevel, cleanedArea, isOn: false, status: 'charging', isCharging: true }
+        },
         message: 'Robot süpürgenin bataryası azaldı, şarja döndü'
       };
     }
@@ -119,7 +130,10 @@ const raiseAlerts = (s: HomeState, events: SensorEvent[]): { state: HomeState; m
     status: 'active'
   }));
   return {
-    state: { ...s, security: { ...s.security, alerts: [...alerts.reverse(), ...s.security.alerts].slice(0, MAX_ALERTS) } },
+    state: {
+      ...s,
+      security: { ...s.security, alerts: [...alerts.reverse(), ...s.security.alerts].slice(0, MAX_ALERTS) }
+    },
     messages: alerts.map((a) => `Güvenlik alarmı: ${a.type === 'motion' ? 'hareket' : 'kapı açıldı'} (${a.location})`)
   };
 };
@@ -139,7 +153,10 @@ const accumulateEnergy = (s: HomeState, previousTime: number): HomeState => {
     samples = [...samples, { time: s.sim.time, kw: bucketKwh * (60 / SAMPLE_EVERY_MIN) }].slice(-MAX_SAMPLES);
     bucketKwh = 0;
   }
-  return { ...s, energy: { ...s.energy, todayKwh, bucketKwh, samples, days, ecoSavedKwh: s.energy.ecoSavedKwh + savedKwh } };
+  return {
+    ...s,
+    energy: { ...s.energy, todayKwh, bucketKwh, samples, days, ecoSavedKwh: s.energy.ecoSavedKwh + savedKwh }
+  };
 };
 
 const appendLog = (s: HomeState, entries: Omit<LogEntry, 'id'>[]): HomeState => {

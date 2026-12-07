@@ -1,5 +1,16 @@
 import { useState } from 'react';
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis
+} from 'recharts';
 import { useSmartHome } from '../../context/SmartHomeContext';
 import { formatNumber, formatTl } from '../../lib/format';
 import { POWER_MODE_LABELS } from '../../rules/describe';
@@ -92,7 +103,13 @@ const EnergyPanel = () => {
                   axisLine={false}
                   tickLine={false}
                 />
-                <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} width={36} tickFormatter={(v: number) => formatNumber(v, 1)} />
+                <YAxis
+                  tick={AXIS_TICK}
+                  axisLine={false}
+                  tickLine={false}
+                  width={36}
+                  tickFormatter={(v: number) => formatNumber(v, 1)}
+                />
                 <Tooltip
                   cursor={{ stroke: 'rgb(var(--muted-foreground))', strokeWidth: 1 }}
                   content={({ active, payload }) =>
@@ -126,7 +143,14 @@ const EnergyPanel = () => {
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={dailyBars} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
                 <CartesianGrid vertical={false} stroke="rgb(var(--border))" />
-                <XAxis dataKey="date" tickFormatter={shortDate} tick={AXIS_TICK} axisLine={false} tickLine={false} minTickGap={16} />
+                <XAxis
+                  dataKey="date"
+                  tickFormatter={shortDate}
+                  tick={AXIS_TICK}
+                  axisLine={false}
+                  tickLine={false}
+                  minTickGap={16}
+                />
                 <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} width={36} />
                 <Tooltip
                   cursor={{ fill: 'rgb(var(--muted))' }}
@@ -161,7 +185,10 @@ const EnergyPanel = () => {
               <tbody>
                 {dailyBars.map((d) => (
                   <tr key={d.date} className="border-t border-border">
-                    <td className="py-1">{shortDate(d.date)}{d.partial ? ' (bugün)' : ''}</td>
+                    <td className="py-1">
+                      {shortDate(d.date)}
+                      {d.partial ? ' (bugün)' : ''}
+                    </td>
                     <td className="py-1 text-right">{formatNumber(d.kwh)}</td>
                     <td className="py-1 text-right">{formatTl(d.kwh * TARIFF_TL_PER_KWH)}</td>
                   </tr>
@@ -174,7 +201,10 @@ const EnergyPanel = () => {
         <Card title="Güç modu">
           <SegmentedControl
             label="Güç modu"
-            options={(Object.keys(POWER_MODE_LABELS) as PowerModeName[]).map((m) => ({ value: m, label: POWER_MODE_LABELS[m] }))}
+            options={(Object.keys(POWER_MODE_LABELS) as PowerModeName[]).map((m) => ({
+              value: m,
+              label: POWER_MODE_LABELS[m]
+            }))}
             value={devices.powerMode.mode}
             onChange={(mode) => dispatch({ type: 'UPDATE_DEVICE', category: 'powerMode', patch: { mode } })}
           />
@@ -185,7 +215,10 @@ const EnergyPanel = () => {
       <Card title="Cihaz bazlı anlık çekiş" description="Güç modu uygulanmadan, watt">
         <ul className="space-y-3">
           {breakdown.map((item) => (
-            <li key={item.key} className="grid grid-cols-[8rem_1fr_6rem] items-center gap-3 text-sm sm:grid-cols-[10rem_1fr_7rem]">
+            <li
+              key={item.key}
+              className="grid grid-cols-[8rem_1fr_6rem] items-center gap-3 text-sm sm:grid-cols-[10rem_1fr_7rem]"
+            >
               <span className="truncate">{item.label}</span>
               <div className="h-2 rounded-full bg-muted" aria-hidden>
                 <div className="h-full rounded-full bg-chart" style={{ width: `${(item.watts / maxWatts) * 100}%` }} />

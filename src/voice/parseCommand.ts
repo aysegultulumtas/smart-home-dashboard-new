@@ -45,7 +45,11 @@ export const parseCommand = (transcript: string): HomeAction[] => {
 
   if (has('klima', 'iklim')) {
     if (value !== null) {
-      actions.push({ type: 'UPDATE_DEVICE', category: 'airConditioner', patch: { isOn: true, temperature: clamp(value, 16, 30) } });
+      actions.push({
+        type: 'UPDATE_DEVICE',
+        category: 'airConditioner',
+        patch: { isOn: true, temperature: clamp(value, 16, 30) }
+      });
     } else if (power !== null) {
       actions.push({ type: 'UPDATE_DEVICE', category: 'airConditioner', patch: { isOn: power } });
     }
@@ -53,7 +57,11 @@ export const parseCommand = (transcript: string): HomeAction[] => {
 
   if (has('termostat', 'kalorifer')) {
     if (value !== null) {
-      actions.push({ type: 'UPDATE_DEVICE', category: 'thermostat', patch: { isOn: true, temperature: clamp(value, 10, 30) } });
+      actions.push({
+        type: 'UPDATE_DEVICE',
+        category: 'thermostat',
+        patch: { isOn: true, temperature: clamp(value, 10, 30) }
+      });
     } else if (power !== null) {
       actions.push({ type: 'UPDATE_DEVICE', category: 'thermostat', patch: { isOn: power } });
     }
@@ -61,7 +69,11 @@ export const parseCommand = (transcript: string): HomeAction[] => {
 
   if (has('robot', 'süpürge', 'temizli')) {
     if (has('şarj', 'istasyon')) {
-      actions.push({ type: 'UPDATE_DEVICE', category: 'robotVacuum', patch: { isOn: false, status: 'charging', isCharging: true } });
+      actions.push({
+        type: 'UPDATE_DEVICE',
+        category: 'robotVacuum',
+        patch: { isOn: false, status: 'charging', isCharging: true }
+      });
     } else if (power !== null) {
       actions.push({
         type: 'UPDATE_DEVICE',

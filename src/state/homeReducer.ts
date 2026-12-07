@@ -1,16 +1,30 @@
 import type {
-  Door, DoorId, HomeState, Light, LightId, Rule, SceneId, SecurityAlert, SimSpeed,
-  SingleDeviceCategory, SmartDevices, SwitchableSmartDeviceId
+  Door,
+  DoorId,
+  HomeState,
+  Light,
+  LightId,
+  Rule,
+  SceneId,
+  SecurityAlert,
+  SimSpeed,
+  SingleDeviceCategory,
+  SmartDevices,
+  SwitchableSmartDeviceId
 } from '../types';
 
 export type HomeAction =
-  | { [K in SingleDeviceCategory]: { type: 'UPDATE_DEVICE'; category: K; patch: Partial<HomeState[K]> } }[SingleDeviceCategory]
+  | {
+      [K in SingleDeviceCategory]: { type: 'UPDATE_DEVICE'; category: K; patch: Partial<HomeState[K]> };
+    }[SingleDeviceCategory]
   | { type: 'UPDATE_LIGHT'; id: LightId; patch: Partial<Light> }
   | { type: 'SET_ALL_LIGHTS'; patch: Partial<Light> }
   | { type: 'UPDATE_DOOR'; id: DoorId; patch: Partial<Door> }
-  | { [K in SwitchableSmartDeviceId]: { type: 'UPDATE_SMART_DEVICE'; id: K; patch: Partial<SmartDevices[K]> } }[SwitchableSmartDeviceId]
+  | {
+      [K in SwitchableSmartDeviceId]: { type: 'UPDATE_SMART_DEVICE'; id: K; patch: Partial<SmartDevices[K]> };
+    }[SwitchableSmartDeviceId]
   | { type: 'ACTIVATE_SCENE'; scene: SceneId }
-  /** Sistemi kurmak tüm kapıları da kilitler. */
+  /** Sistemi kurmak tüm kapıları kilitler; kapatmak aktif alarmları çözüldü yapar. */
   | { type: 'SET_SECURITY_ARMED'; armed: boolean }
   /** Acil durum: alarmı listeye ekler ve sistemi kurar (kapılar kilitlenmez, tahliye engellenmesin). */
   | { type: 'TRIGGER_EMERGENCY'; alert: SecurityAlert }
@@ -24,9 +38,14 @@ export type HomeAction =
 const patchAll = <K extends string, T>(items: Record<K, T>, patch: Partial<T>): Record<K, T> =>
   Object.fromEntries(Object.entries(items).map(([id, item]) => [id, { ...(item as T), ...patch }])) as Record<K, T>;
 
+/** Kurmak kapıları kilitler; devre dışı bırakmak aktif alarmları onaylar (çözüldü olarak işaretler). */
 const setArmed = (state: HomeState, armed: boolean): HomeState => ({
   ...state,
-  security: { ...state.security, isArmed: armed },
+  security: {
+    ...state.security,
+    isArmed: armed,
+    alerts: armed ? state.security.alerts : state.security.alerts.map((a) => ({ ...a, status: 'resolved' as const }))
+  },
   doors: armed ? patchAll(state.doors, { isLocked: true }) : state.doors
 });
 
@@ -53,11 +72,14 @@ const applyScene = (state: HomeState, scene: SceneId): HomeState => {
         smartDevices: { ...sd, musicSystem: { ...sd.musicSystem, isOn: true, volume: 80 } }
       };
     case 'away':
-      return setArmed({
-        ...base,
-        lights: patchAll(state.lights, { isOn: false }),
-        thermostat: { ...state.thermostat, isOn: false }
-      }, true);
+      return setArmed(
+        {
+          ...base,
+          lights: patchAll(state.lights, { isOn: false }),
+          thermostat: { ...state.thermostat, isOn: false }
+        },
+        true
+      );
     case 'work':
     case 'study':
       return {
@@ -104,7 +126,9 @@ export const homeReducer = (state: HomeState, action: HomeAction): HomeState => 
       const exists = state.rules.some((r) => r.id === action.rule.id);
       return {
         ...state,
-        rules: exists ? state.rules.map((r) => (r.id === action.rule.id ? action.rule : r)) : [...state.rules, action.rule]
+        rules: exists
+          ? state.rules.map((r) => (r.id === action.rule.id ? action.rule : r))
+          : [...state.rules, action.rule]
       };
     }
     case 'DELETE_RULE':

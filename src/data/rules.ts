@@ -30,6 +30,17 @@ export const DEFAULT_RULES: Rule[] = [
     lastFired: null
   },
   {
+    id: 'morning-disarm',
+    name: 'Sabah güvenliği kapat',
+    category: 'güvenlik',
+    enabled: true,
+    trigger: { kind: 'time', at: '07:00' },
+    conditions: [{ kind: 'armed', armed: true }],
+    conditionMode: 'all',
+    actions: [{ kind: 'arm', armed: false }],
+    lastFired: null
+  },
+  {
     id: 'comfort-temp',
     name: 'Konfor sıcaklığı',
     category: 'iklim',
