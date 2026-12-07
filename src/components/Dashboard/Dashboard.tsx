@@ -1,13 +1,25 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useSmartHome } from '../../context/SmartHomeContext';
+import type { LightId } from '../../types';
 import './Dashboard.css';
 
-const Dashboard = ({ theme }) => {
-  const { devices, updateDeviceState } = useSmartHome();
-  const [hoveredRoom, setHoveredRoom] = useState(null);
-  const [selectedRoom, setSelectedRoom] = useState(null);
+interface Room {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  lightId: LightId;
+  devices: string[];
+}
+
+const Dashboard = () => {
+  const { devices, dispatch } = useSmartHome();
+  const [hoveredRoom, setHoveredRoom] = useState<string | null>(null);
+  const [selectedRoom, setSelectedRoom] = useState<string | null>(null);
   
-  const rooms = {
+  const rooms: Record<string, Room> = {
     livingRoom: { 
       id: 'livingRoom', 
       name: 'Oturma Odası', 
@@ -51,7 +63,7 @@ const Dashboard = ({ theme }) => {
   };
 
   return (
-    <div className={`dashboard ${theme}`}>
+    <div className="dashboard">
       <div className="dashboard-header">
         <div>
           <h2>Ev Planı ve Kontrol</h2>
@@ -94,9 +106,7 @@ const Dashboard = ({ theme }) => {
                   height={room.height}
                   rx="12"
                   className={`transition-all duration-300 ${
-                    theme === 'dark' 
-                      ? (isSelected ? 'fill-blue-900/40 stroke-blue-500' : isHovered ? 'fill-gray-800/60 stroke-gray-600' : 'fill-gray-900/60 stroke-gray-800')
-                      : (isSelected ? 'fill-blue-100/80 stroke-blue-400' : isHovered ? 'fill-gray-100 stroke-gray-300' : 'fill-white/80 stroke-gray-200')
+                    isSelected ? 'fill-blue-900/40 stroke-blue-500' : isHovered ? 'fill-gray-800/60 stroke-gray-600' : 'fill-gray-900/60 stroke-gray-800'
                   }`}
                   strokeWidth="2"
                 />
@@ -105,7 +115,7 @@ const Dashboard = ({ theme }) => {
                 <text
                   x={room.x + 20}
                   y={room.y + 35}
-                  className={`text-sm font-bold ${theme === 'dark' ? 'fill-gray-200' : 'fill-gray-800'}`}
+                  className="text-sm font-bold fill-gray-200"
                 >
                   {room.name}
                 </text>
@@ -114,7 +124,7 @@ const Dashboard = ({ theme }) => {
                 <g 
                   onClick={(e) => {
                     e.stopPropagation();
-                    updateDeviceState('lights', room.lightId, { isOn: !lightIsOn });
+                    dispatch({ type: 'UPDATE_LIGHT', id: room.lightId, patch: { isOn: !lightIsOn } });
                   }}
                   style={{ cursor: 'pointer' }}
                 >
@@ -131,7 +141,7 @@ const Dashboard = ({ theme }) => {
                     cy={room.y + 40} 
                     r="14" 
                     fill={lightIsOn ? "#F59E0B" : "#4B5563"} 
-                    stroke={theme === 'dark' ? "#1F2937" : "#FFFFFF"}
+                    className="stroke-gray-800"
                     strokeWidth="2.5"
                     filter={lightIsOn ? "url(#glow)" : "url(#shadow)"}
                   />
@@ -150,7 +160,7 @@ const Dashboard = ({ theme }) => {
                 <text
                   x={room.x + 20}
                   y={room.y + room.height - 25}
-                  className={`text-xs ${theme === 'dark' ? 'fill-gray-400' : 'fill-gray-500'}`}
+                  className="text-xs fill-gray-400"
                 >
                   {lightIsOn ? '💡 Işık Açık' : '💡 Işık Kapalı'}
                 </text>
@@ -161,7 +171,7 @@ const Dashboard = ({ theme }) => {
       </div>
 
       {/* Seçilen Oda Detayları veya Hızlı Kontroller */}
-      <div className={`p-6 rounded-2xl border ${theme === 'dark' ? 'bg-gray-900/80 border-gray-800' : 'bg-white/80 border-gray-200'}`}>
+      <div className="p-6 rounded-2xl border bg-gray-900/80 border-gray-800">
         <h3 className="text-lg font-bold mb-4">
           {selectedRoom ? `${rooms[selectedRoom].name} Detayları` : 'Genel Cihaz Durumları'}
         </h3>
@@ -177,7 +187,7 @@ const Dashboard = ({ theme }) => {
               </p>
             </div>
             <button
-              onClick={() => updateDeviceState('robotVacuum', null, { isOn: !devices.robotVacuum?.isOn })}
+              onClick={() => dispatch({ type: 'UPDATE_DEVICE', category: 'robotVacuum', patch: { isOn: !devices.robotVacuum.isOn } })}
               className={`mt-4 py-2 px-4 rounded-lg font-medium text-sm transition-all ${
                 devices.robotVacuum?.isOn ? 'bg-red-500 text-white' : 'bg-blue-600 text-white'
               }`}
@@ -195,14 +205,14 @@ const Dashboard = ({ theme }) => {
             </div>
             <div className="flex gap-2 mt-4">
               <button
-                onClick={() => updateDeviceState('thermostat', null, { temperature: (devices.thermostat?.temperature || 22) - 1 })}
-                className="flex-1 bg-gray-700 hover:bg-gray-600 py-1 rounded text-white font-bold"
+                onClick={() => dispatch({ type: 'UPDATE_DEVICE', category: 'thermostat', patch: { temperature: devices.thermostat.temperature - 1 } })}
+                className="flex-1 bg-gray-700 hover:bg-gray-600 py-1 rounded text-fg font-bold"
               >
                 -
               </button>
               <button
-                onClick={() => updateDeviceState('thermostat', null, { temperature: (devices.thermostat?.temperature || 22) + 1 })}
-                className="flex-1 bg-gray-700 hover:bg-gray-600 py-1 rounded text-white font-bold"
+                onClick={() => dispatch({ type: 'UPDATE_DEVICE', category: 'thermostat', patch: { temperature: devices.thermostat.temperature + 1 } })}
+                className="flex-1 bg-gray-700 hover:bg-gray-600 py-1 rounded text-fg font-bold"
               >
                 +
               </button>
@@ -219,7 +229,7 @@ const Dashboard = ({ theme }) => {
               </p>
             </div>
             <button
-              onClick={() => updateDeviceState('security', null, { isArmed: !devices.security?.isArmed })}
+              onClick={() => dispatch({ type: 'SET_SECURITY_ARMED', armed: !devices.security.isArmed })}
               className={`mt-4 py-2 px-4 rounded-lg font-medium text-sm transition-all ${
                 devices.security?.isArmed ? 'bg-emerald-600 text-white' : 'bg-amber-600 text-white'
               }`}
@@ -236,9 +246,9 @@ const Dashboard = ({ theme }) => {
               <p className="text-xs opacity-70 mt-1">Ses: {devices.smartDevices?.musicSystem?.volume || 40}%</p>
             </div>
             <button
-              onClick={() => updateDeviceState('smartDevices', 'musicSystem', { isOn: !devices.smartDevices?.musicSystem?.isOn })}
+              onClick={() => dispatch({ type: 'UPDATE_SMART_DEVICE', id: 'musicSystem', patch: { isOn: !devices.smartDevices.musicSystem.isOn } })}
               className={`mt-4 py-2 px-4 rounded-lg font-medium text-sm transition-all ${
-                devices.smartDevices?.musicSystem?.isOn ? 'bg-purple-600 text-white' : 'bg-gray-700 text-white'
+                devices.smartDevices.musicSystem.isOn ? 'bg-purple-600 text-white' : 'bg-gray-700 text-fg'
               }`}
             >
               {devices.smartDevices?.musicSystem?.isOn ? 'Kapat' : 'Müziği Aç'}

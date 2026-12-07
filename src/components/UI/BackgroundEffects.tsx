@@ -1,7 +1,7 @@
-import React from 'react';
+import type { Theme } from '../../types';
 import './BackgroundEffects.css';
 
-const BackgroundEffects = ({ theme }) => {
+const BackgroundEffects = ({ theme }: { theme: Theme }) => {
   const particleCount = 25;
   
   return (

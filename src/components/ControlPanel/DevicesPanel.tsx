@@ -1,33 +1,47 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useSmartHome } from '../../context/SmartHomeContext';
+import type { LightId, SwitchableSmartDeviceId } from '../../types';
 
+type RoomDevice = { name: string; isOn: boolean } & (
+  | { type: 'light'; id: LightId }
+  | { type: 'thermostat'; id: 'thermostat' }
+  | { type: 'airConditioner'; id: 'airConditioner' }
+  | { type: 'smartDevice'; id: SwitchableSmartDeviceId }
+);
 
-const DevicesPanel = ({ theme }) => {
-  const { devices, updateDeviceState } = useSmartHome();
+interface RoomConfig {
+  id: string;
+  name: string;
+  icon: string;
+  devices: RoomDevice[];
+}
+
+const DevicesPanel = () => {
+  const { devices, dispatch } = useSmartHome();
   
   // Odalara göre gruplandırma ve açılır/kapanır (accordion) state'leri
-  const [openRooms, setOpenRooms] = useState({
+  const [openRooms, setOpenRooms] = useState<Record<string, boolean>>({
     livingRoom: true,
     kitchen: false,
     bedroom: false,
     bathroom: false
   });
 
-  const toggleRoom = (roomId) => {
+  const toggleRoom = (roomId: string) => {
     setOpenRooms(prev => ({ ...prev, [roomId]: !prev[roomId] }));
   };
 
   // Oda tanımları ve içindeki cihazlar
-  const roomsConfig = [
+  const roomsConfig: RoomConfig[] = [
     {
       id: 'livingRoom',
       name: 'Oturma Odası',
       icon: '🛋️',
       devices: [
-        { type: 'light', id: 'livingRoom', name: 'Oda Işığı', ...devices.lights.livingRoom },
-        { type: 'thermostat', id: 'thermostat', name: 'Termostat', ...devices.thermostat },
-        { type: 'smartDevice', id: 'smartTV', name: 'Akıllı TV', ...devices.smartDevices.smartTV },
-        { type: 'smartDevice', id: 'musicSystem', name: 'Müzik Sistemi', ...devices.smartDevices.musicSystem }
+        { type: 'light', id: 'livingRoom', name: 'Oda Işığı', isOn: devices.lights.livingRoom.isOn },
+        { type: 'thermostat', id: 'thermostat', name: 'Termostat', isOn: devices.thermostat.isOn },
+        { type: 'smartDevice', id: 'smartTV', name: 'Akıllı TV', isOn: devices.smartDevices.smartTV.isOn },
+        { type: 'smartDevice', id: 'musicSystem', name: 'Müzik Sistemi', isOn: devices.smartDevices.musicSystem.isOn }
       ]
     },
     {
@@ -35,10 +49,10 @@ const DevicesPanel = ({ theme }) => {
       name: 'Mutfak',
       icon: '🍳',
       devices: [
-        { type: 'light', id: 'kitchen', name: 'Mutfak Işığı', ...devices.lights.kitchen },
-        { type: 'airConditioner', id: 'airConditioner', name: 'Klima', ...devices.airConditioner },
-        { type: 'smartDevice', id: 'coffee', name: 'Kahve Makinesi', ...devices.smartDevices.coffee },
-        { type: 'smartDevice', id: 'dishwasher', name: 'Bulaşık Makinesi', ...devices.smartDevices.dishwasher }
+        { type: 'light', id: 'kitchen', name: 'Mutfak Işığı', isOn: devices.lights.kitchen.isOn },
+        { type: 'airConditioner', id: 'airConditioner', name: 'Klima', isOn: devices.airConditioner.isOn },
+        { type: 'smartDevice', id: 'coffee', name: 'Kahve Makinesi', isOn: devices.smartDevices.coffee.isOn },
+        { type: 'smartDevice', id: 'dishwasher', name: 'Bulaşık Makinesi', isOn: devices.smartDevices.dishwasher.isOn }
       ]
     },
     {
@@ -46,8 +60,8 @@ const DevicesPanel = ({ theme }) => {
       name: 'Yatak Odası',
       icon: '🛏️',
       devices: [
-        { type: 'light', id: 'bedroom', name: 'Yatak Odası Işığı', ...devices.lights.bedroom },
-        { type: 'smartDevice', id: 'airPurifier', name: 'Hava Temizleyici', ...devices.smartDevices.airPurifier }
+        { type: 'light', id: 'bedroom', name: 'Yatak Odası Işığı', isOn: devices.lights.bedroom.isOn },
+        { type: 'smartDevice', id: 'airPurifier', name: 'Hava Temizleyici', isOn: devices.smartDevices.airPurifier.isOn }
       ]
     },
     {
@@ -55,29 +69,30 @@ const DevicesPanel = ({ theme }) => {
       name: 'Banyo ve Diğer',
       icon: '🚿',
       devices: [
-        { type: 'light', id: 'bathroom', name: 'Banyo Işığı', ...devices.lights.bathroom },
-        { type: 'smartDevice', id: 'washingMachine', name: 'Çamaşır Makinesi', ...devices.smartDevices.washingMachine }
+        { type: 'light', id: 'bathroom', name: 'Banyo Işığı', isOn: devices.lights.bathroom.isOn },
+        { type: 'smartDevice', id: 'washingMachine', name: 'Çamaşır Makinesi', isOn: devices.smartDevices.washingMachine.isOn }
       ]
     }
   ];
 
-  const handleToggle = (device) => {
+  const handleToggle = (device: RoomDevice) => {
+    const patch = { isOn: !device.isOn };
     if (device.type === 'light') {
-      updateDeviceState('lights', device.id, { isOn: !device.isOn });
-    } else if (device.type === 'thermostat' || device.type === 'airConditioner') {
-      updateDeviceState(device.id, null, { isOn: !device.isOn });
+      dispatch({ type: 'UPDATE_LIGHT', id: device.id, patch });
     } else if (device.type === 'smartDevice') {
-      updateDeviceState('smartDevices', device.id, { isOn: !device.isOn });
+      dispatch({ type: 'UPDATE_SMART_DEVICE', id: device.id, patch });
+    } else {
+      dispatch({ type: 'UPDATE_DEVICE', category: device.type, patch });
     }
   };
 
   return (
-    <div className={`space-y-4 animate-fadeIn ${theme} p-4 md:p-6`}>
+    <div className="space-y-4 animate-fadeIn p-4 md:p-6">
       
       {/* Üst Bilgi Barı */}
       <div className="flex justify-between items-center pb-4 border-b border-gray-700/30">
         <div>
-          <h3 className="text-xl font-extrabold text-white">Oda ve Bölge Kontrolü</h3>
+          <h3 className="text-xl font-extrabold text-fg">Oda ve Bölge Kontrolü</h3>
           <p className="text-xs text-gray-400 mt-0.5">Cihazları odalarına göre açılır çekmecelerle yönetin</p>
         </div>
         
@@ -102,7 +117,7 @@ const DevicesPanel = ({ theme }) => {
                     {room.icon}
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-white tracking-tight">{room.name}</h4>
+                    <h4 className="text-sm font-bold text-fg tracking-tight">{room.name}</h4>
                     <span className="text-[11px] text-gray-400 font-medium">{activeCount} / {room.devices.length} Cihaz Aktif</span>
                   </div>
                 </div>
@@ -143,7 +158,7 @@ const DevicesPanel = ({ theme }) => {
                             {device.type === 'light' ? '💡' : device.type === 'thermostat' ? '🌡️' : device.type === 'airConditioner' ? '❄️' : '🔌'}
                           </div>
                           <div>
-                            <h5 className="text-xs font-bold text-white">{device.name}</h5>
+                            <h5 className="text-xs font-bold text-fg">{device.name}</h5>
                             <span className="text-[10px] text-gray-400">{isActive ? 'Çalışıyor' : 'Beklemede'}</span>
                           </div>
                         </div>

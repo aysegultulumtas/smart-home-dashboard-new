@@ -1,13 +1,41 @@
+import colors from 'tailwindcss/colors';
+import plugin from 'tailwindcss/plugin';
+
+// Açık tema: bileşenler koyu tema için gray/slate sınıflarıyla yazılır.
+// .light altında bu iki nötr skala ters çevrilir (950 <-> 50, 900 <-> 100 ...),
+// böylece her bileşene ayrı ayrı "light" sınıfı yazmak gerekmez.
+const NEUTRALS = ['gray', 'slate'];
+const STEPS = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'];
+
+const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(' ');
+
+const neutralVars = (inverted) =>
+  Object.fromEntries(
+    NEUTRALS.flatMap((name) =>
+      STEPS.map((step, i) => [
+        `--${name}-${step}`,
+        toRgb(colors[name][inverted ? STEPS[STEPS.length - 1 - i] : step])
+      ])
+    )
+  );
+
+const neutralScale = (name) =>
+  Object.fromEntries(STEPS.map((step) => [step, `rgb(var(--${name}-${step}) / <alpha-value>)`]));
+
 /** @type {import('tailwindcss').Config} */
-module.exports = {
+export default {
   content: [
-    "./src/**/*.{js,jsx,ts,tsx}",
-    "./public/index.html"
+    "./index.html",
+    "./src/**/*.{ts,tsx}"
   ],
   darkMode: 'class',
   theme: {
     extend: {
       colors: {
+        gray: neutralScale('gray'),
+        slate: neutralScale('slate'),
+        // Nötr yüzey üzerindeki ana metin rengi (koyu temada beyaz, açık temada koyu)
+        fg: 'rgb(var(--fg) / <alpha-value>)',
         // Akıllı ev teması için özel renkler
         'smart': {
           50: '#eff6ff',
@@ -68,5 +96,12 @@ module.exports = {
       }
     },
   },
-  plugins: [],
+  plugins: [
+    plugin(({ addBase }) => {
+      addBase({
+        ':root': { ...neutralVars(false), '--fg': '255 255 255' },
+        '.light': { ...neutralVars(true), '--fg': toRgb(colors.slate[900]) }
+      });
+    })
+  ],
 }

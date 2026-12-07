@@ -12,31 +12,35 @@ This project serves as a foundational prototype for a smart home automation syst
 - Modular and reusable React components.
 
 ## Tech Stack
-- **Front-End:** React.js
-- **Styling:** CSS3 / Tailwind CSS
-- **State Management:** React Context API
+- **Front-End:** React 18 + TypeScript
+- **Build Tool:** Vite
+- **Styling:** Tailwind CSS (single dark/light theme via an inverted neutral palette)
+- **State Management:** React Context + `useReducer` with typed actions, persisted to `localStorage`
+- **Voice Control:** Web Speech API (`tr-TR`) with a pure, unit-tested command parser
+- **Testing:** Vitest + Testing Library
 
 ## Getting Started
 
-To run this project locally, follow these steps:
-
-1. Clone the repository:
-   ```bash
-   git clone [https://github.com/aysegultulumtas/smart-home-dashboard-new.git](https://github.com/aysegultulumtas/smart-home-dashboard-new.git)
-
-
-
-   Navigate into the directory:
-
-
+```bash
+git clone https://github.com/aysegultulumtas/smart-home-dashboard-new.git
 cd smart-home-dashboard-new
-Install dependencies:
-
-
 npm install
-Run the development server:
-
 npm run dev
+```
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm test` | Run the test suite |
+| `npm run typecheck` | Type-check the project |
+| `npm run build` | Type-check and build for production |
+
+## Voice Commands (Turkish)
+Click the microphone button (Chrome / Edge) and try:
+- "Mutfak ışığını aç" / "Tüm ışıkları kapat"
+- "Klimayı 22 dereceye ayarla" / "Termostatı 24 derece yap"
+- "Robot süpürgeyi başlat" / "Süpürgeyi şarja gönder"
+- "Enerji tasarrufu moduna geç"
 
 Author
 Ayşegül Tulumtaş

@@ -1,54 +1,68 @@
-import React from 'react';
 import { useSmartHome } from '../../context/SmartHomeContext';
+import type { SceneId } from '../../types';
 
-const ControlPanel = ({ theme }) => {
-  const { devices, updateDeviceState, activateScene, scenes } = useSmartHome();
-  const { weather } = devices;
+// Tailwind sınıfları derleme anında taranır; `bg-${renk}-500` gibi dinamik sınıflar üretilmez.
+// Bu yüzden her renk için tam sınıf adları burada açıkça yazılı.
+const ACTION_COLORS = {
+  indigo: { card: 'hover:bg-indigo-500/10 hover:border-indigo-500/30', icon: 'bg-indigo-500/20 text-indigo-400', arrow: 'group-hover:bg-indigo-500' },
+  amber: { card: 'hover:bg-amber-500/10 hover:border-amber-500/30', icon: 'bg-amber-500/20 text-amber-400', arrow: 'group-hover:bg-amber-500' },
+  emerald: { card: 'hover:bg-emerald-500/10 hover:border-emerald-500/30', icon: 'bg-emerald-500/20 text-emerald-400', arrow: 'group-hover:bg-emerald-500' },
+  rose: { card: 'hover:bg-rose-500/10 hover:border-rose-500/30', icon: 'bg-rose-500/20 text-rose-400', arrow: 'group-hover:bg-rose-500' },
+  blue: { card: 'hover:bg-blue-500/10 hover:border-blue-500/30', icon: 'bg-blue-500/20 text-blue-400', arrow: 'group-hover:bg-blue-500' }
+};
+
+const ControlPanel = () => {
+  const { devices, dispatch } = useSmartHome();
+  const { weather, scenes } = devices;
 
   // Hızlı Eylemler (Quick Actions) Mantığı
-  const quickActions = [
+  const quickActions: { id: string; name: string; icon: string; color: keyof typeof ACTION_COLORS; action: () => void }[] = [
     {
       id: 'all-lights-off',
       name: 'Tüm Işıkları Kapat',
       icon: '🌙',
       color: 'indigo',
-      action: () => Object.keys(devices.lights).forEach(id => updateDeviceState('lights', id, { isOn: false }))
+      action: () => dispatch({ type: 'SET_ALL_LIGHTS', patch: { isOn: false } })
     },
     {
       id: 'all-lights-on',
       name: 'Tüm Işıkları Aç',
       icon: '💡',
       color: 'amber',
-      action: () => Object.keys(devices.lights).forEach(id => updateDeviceState('lights', id, { isOn: true }))
+      action: () => dispatch({ type: 'SET_ALL_LIGHTS', patch: { isOn: true } })
     },
     {
       id: 'security-toggle',
       name: devices.security.isArmed ? 'Güvenliği Kapat' : 'Güvenliği Aç',
       icon: devices.security.isArmed ? '🛡️' : '🔓',
       color: devices.security.isArmed ? 'emerald' : 'rose',
-      action: () => updateDeviceState('security', null, { isArmed: !devices.security.isArmed })
+      action: () => dispatch({ type: 'SET_SECURITY_ARMED', armed: !devices.security.isArmed })
     },
     {
       id: 'vacuum-start',
       name: devices.robotVacuum.isOn ? 'Süpürgeyi Durdur' : 'Süpürgeyi Başlat',
       icon: '🤖',
       color: 'blue',
-      action: () => updateDeviceState('robotVacuum', null, { isOn: !devices.robotVacuum.isOn, status: !devices.robotVacuum.isOn ? 'cleaning' : 'idle' })
+      action: () => dispatch({
+        type: 'UPDATE_DEVICE',
+        category: 'robotVacuum',
+        patch: { isOn: !devices.robotVacuum.isOn, status: !devices.robotVacuum.isOn ? 'cleaning' : 'idle' }
+      })
     }
   ];
 
   // Hava Kalitesi ve Konfor Hesaplama
   const getComfortLevel = () => {
-    const { inside, humidity,airQuality } = weather;
-    if (inside >= 20 && inside <= 24 && humidity >= 40 && humidity <= 60) return { text: 'Mükemmel', color: 'text-emerald-400' };
-    if (inside >= 18 && inside <= 26 && humidity >= 30 && humidity <= 70) return { text: 'İyi', color: 'text-blue-400' };
-    return { text: 'Ayar Gerekli', color: 'text-amber-400' };
+    const { inside, humidity } = weather;
+    if (inside >= 20 && inside <= 24 && humidity >= 40 && humidity <= 60) return { text: 'Mükemmel', icon: '😊', color: 'text-emerald-400' };
+    if (inside >= 18 && inside <= 26 && humidity >= 30 && humidity <= 70) return { text: 'İyi', icon: '🙂', color: 'text-blue-400' };
+    return { text: 'Ayar Gerekli', icon: '😐', color: 'text-amber-400' };
   };
 
   const comfort = getComfortLevel();
 
   // Senaryo İkon ve Renk Haritası
-  const sceneConfig = {
+  const sceneConfig: Record<SceneId, { icon: string; gradient: string }> = {
     movie: { icon: '🍿', gradient: 'from-purple-600 to-indigo-600' },
     sleep: { icon: '😴', gradient: 'from-blue-800 to-indigo-900' },
     party: { icon: '🎉', gradient: 'from-rose-500 to-orange-500' },
@@ -58,21 +72,21 @@ const ControlPanel = ({ theme }) => {
   };
 
   return (
-    <div className={`space-y-6 animate-fadeIn ${theme}`}>
+    <div className="space-y-6 animate-fadeIn">
       
       {/* Üst Kısım: Hava Durumu ve Ortam Özeti  */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         
         {/* Hava Durumu Ana Kartı */}
-        <div className="md:col-span-2 bg-gradient-to-br from-blue-900/40 to-cyan-900/20 backdrop-blur-xl rounded-3xl p-6 border border-blue-500/20 shadow-lg relative overflow-hidden flex justify-between items-center">
+        <div className="md:col-span-2 bg-gradient-to-br from-blue-500/15 to-cyan-500/10 dark:from-blue-900/40 dark:to-cyan-900/20 backdrop-blur-xl rounded-3xl p-6 border border-blue-500/20 shadow-lg relative overflow-hidden flex justify-between items-center">
           <div className="absolute -right-10 -top-10 text-9xl opacity-10">
             {weather.forecast === 'Güneşli' ? '☀️' : weather.forecast === 'Yağmurlu' ? '🌧️' : '☁️'}
           </div>
           <div className="relative z-10">
-            <h3 className="text-blue-400 font-bold tracking-wider text-sm mb-1">DIŞARI</h3>
+            <h3 className="text-blue-600 dark:text-blue-400 font-bold tracking-wider text-sm mb-1">DIŞARI</h3>
             <div className="flex items-baseline gap-3">
-              <span className="text-6xl font-extrabold text-white">{weather.outside}°</span>
-              <span className="text-xl text-blue-200 font-medium">{weather.forecast}</span>
+              <span className="text-6xl font-extrabold text-fg">{weather.outside}°</span>
+              <span className="text-xl text-blue-700 dark:text-blue-200 font-medium">{weather.forecast}</span>
             </div>
             <div className="flex gap-4 mt-4 text-sm font-semibold text-slate-300">
               <span className="bg-black/20 px-3 py-1 rounded-full">Nem: %{weather.humidity}</span>
@@ -86,7 +100,7 @@ const ControlPanel = ({ theme }) => {
           <h3 className="text-slate-400 font-bold tracking-wider text-sm mb-4">EV İÇİ KONFOR</h3>
           <span className="text-5xl mb-2">{comfort.icon}</span>
           <span className={`text-xl font-extrabold ${comfort.color}`}>{comfort.text}</span>
-          <span className="text-white font-bold text-2xl mt-2">{weather.inside}°C</span>
+          <span className="text-fg font-bold text-2xl mt-2">{weather.inside}°C</span>
           {weather.outside > weather.inside + 5 && (
             <span className="mt-3 text-xs font-bold bg-blue-500/20 text-blue-400 px-3 py-1.5 rounded-lg border border-blue-500/30">
               ❄️ Klima önerilir
@@ -100,21 +114,22 @@ const ControlPanel = ({ theme }) => {
         {/* Sol Kolon: Akıllı Senaryolar (Scene Control) */}
         <div className="bg-slate-900/40 backdrop-blur-md rounded-3xl p-6 border border-slate-700/50">
           <div className="flex justify-between items-center mb-6">
-            <h3 className="text-lg font-bold text-white flex items-center gap-2">
+            <h3 className="text-lg font-bold text-fg flex items-center gap-2">
               <span>🎭</span> Akıllı Senaryolar
             </h3>
             <span className="text-xs font-bold text-slate-400 bg-slate-800 px-3 py-1 rounded-full">Tek Tıkla Otomasyon</span>
           </div>
           
           <div className="grid grid-cols-2 gap-4">
-            {Object.entries(scenes).map(([sceneId, scene]) => {
-              const config = sceneConfig[sceneId] || { icon: '✨', gradient: 'from-slate-600 to-slate-700' };
+            {(Object.keys(scenes) as SceneId[]).map(sceneId => {
+              const scene = scenes[sceneId];
+              const config = sceneConfig[sceneId];
               const isActive = scene.active;
               
               return (
                 <button
                   key={sceneId}
-                  onClick={() => activateScene(sceneId)}
+                  onClick={() => dispatch({ type: 'ACTIVATE_SCENE', scene: sceneId })}
                   className={`relative flex flex-col items-start p-4 rounded-2xl transition-all duration-300 overflow-hidden group ${
                     isActive 
                       ? `bg-gradient-to-br ${config.gradient} shadow-lg scale-[1.02] border-transparent` 
@@ -141,7 +156,7 @@ const ControlPanel = ({ theme }) => {
 
         {/* Sağ Kolon: Hızlı Eylemler (Quick Actions) */}
         <div className="bg-slate-900/40 backdrop-blur-md rounded-3xl p-6 border border-slate-700/50">
-          <h3 className="text-lg font-bold text-white mb-6 flex items-center gap-2">
+          <h3 className="text-lg font-bold text-fg mb-6 flex items-center gap-2">
             <span>⚡</span> Hızlı Eylemler
           </h3>
           
@@ -150,17 +165,17 @@ const ControlPanel = ({ theme }) => {
               <button
                 key={action.id}
                 onClick={action.action}
-                className={`flex items-center justify-between p-4 rounded-2xl border transition-all duration-300 group hover:scale-[1.01] bg-slate-800/40 border-slate-700/50 hover:bg-${action.color}-500/10 hover:border-${action.color}-500/30`}
+                className={`flex items-center justify-between p-4 rounded-2xl border transition-all duration-300 group hover:scale-[1.01] bg-slate-800/40 border-slate-700/50 ${ACTION_COLORS[action.color].card}`}
               >
                 <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-xl bg-${action.color}-500/20 text-${action.color}-400 group-hover:scale-110 transition-transform`}>
+                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-xl ${ACTION_COLORS[action.color].icon} group-hover:scale-110 transition-transform`}>
                     {action.icon}
                   </div>
-                  <span className="font-bold text-slate-200 group-hover:text-white transition-colors">
+                  <span className="font-bold text-slate-200 group-hover:text-fg transition-colors">
                     {action.name}
                   </span>
                 </div>
-                <div className={`w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-slate-400 group-hover:bg-${action.color}-500 group-hover:text-white transition-colors`}>
+                <div className={`w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-slate-400 ${ACTION_COLORS[action.color].arrow} group-hover:text-white transition-colors`}>
                   ➔
                 </div>
               </button>

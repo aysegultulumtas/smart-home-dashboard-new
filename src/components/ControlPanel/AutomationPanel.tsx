@@ -1,9 +1,6 @@
-import React, { useState } from 'react';
-import { useSmartHome } from '../../context/SmartHomeContext';
+import { useState } from 'react';
 
-
-const AutomationPanel = ({ theme }) => {
-  const { devices, updateDeviceState } = useSmartHome();
+const AutomationPanel = () => {
   const [activeTab, setActiveTab] = useState('rules');
 
   // Örnek Otomasyon Kuralları (Gerçekçi ve Şık Veriler)
@@ -16,12 +13,12 @@ const AutomationPanel = ({ theme }) => {
     { id: 6, name: 'Hareket Aydınlatması', category: 'konfor', status: true, desc: 'Hareket algılandığında ilgili odanın ışığını otomatik aç' }
   ]);
 
-  const toggleRule = (id) => {
+  const toggleRule = (id: number) => {
     setRules(prev => prev.map(rule => rule.id === id ? { ...rule, status: !rule.status } : rule));
   };
 
   return (
-    <div className={`automation-panel ${theme} p-6 space-y-6`}>
+    <div className="automation-panel p-6 space-y-6">
       
       {/* Üst Bilgi ve İstatistik Barı */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center pb-6 border-b border-gray-700/30 gap-4">
@@ -36,13 +33,13 @@ const AutomationPanel = ({ theme }) => {
         <div className="flex bg-gray-800/50 p-1.5 rounded-2xl border border-gray-700/50">
           <button 
             onClick={() => setActiveTab('rules')}
-            className={`px-5 py-2 rounded-xl text-xs font-bold transition-all ${activeTab === 'rules' ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg' : 'text-gray-400 hover:text-white'}`}
+            className={`px-5 py-2 rounded-xl text-xs font-bold transition-all ${activeTab === 'rules' ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg' : 'text-gray-400 hover:text-fg'}`}
           >
             ⚡ Kurallar ({rules.filter(r => r.status).length} Aktif)
           </button>
           <button 
             onClick={() => setActiveTab('scenes')}
-            className={`px-5 py-2 rounded-xl text-xs font-bold transition-all ${activeTab === 'scenes' ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg' : 'text-gray-400 hover:text-white'}`}
+            className={`px-5 py-2 rounded-xl text-xs font-bold transition-all ${activeTab === 'scenes' ? 'bg-gradient-to-r from-blue-600 to-purple-600 text-white shadow-lg' : 'text-gray-400 hover:text-fg'}`}
           >
             🎬 Senaryolar
           </button>
@@ -82,7 +79,7 @@ const AutomationPanel = ({ theme }) => {
                   </button>
                 </div>
 
-                <h3 className="text-base font-bold text-white mb-2">{rule.name}</h3>
+                <h3 className="text-base font-bold text-fg mb-2">{rule.name}</h3>
                 <p className="text-xs text-gray-400 leading-relaxed mb-4">{rule.desc}</p>
               </div>
 
@@ -99,7 +96,7 @@ const AutomationPanel = ({ theme }) => {
         /* Senaryolar Sekmesi */
         <div className="bg-gray-900/40 backdrop-blur-md rounded-3xl p-8 border border-gray-800 text-center">
           <span className="text-5xl mb-3 block">🎬</span>
-          <h3 className="text-lg font-bold text-white mb-1">Özel Senaryo Yöneticisi</h3>
+          <h3 className="text-lg font-bold text-fg mb-1">Özel Senaryo Yöneticisi</h3>
           <p className="text-xs text-gray-400 max-w-md mx-auto mb-6">Buradan kendi özel tetikleyicilerinizi oluşturabilir, birden fazla cihazı tek komutla çalıştırabilirsiniz.</p>
           <button className="px-6 py-3 bg-gradient-to-r from-blue-600 to-purple-600 text-white font-bold text-xs rounded-xl shadow-lg hover:scale-105 transition-all">
             + Yeni Senaryo Ekle

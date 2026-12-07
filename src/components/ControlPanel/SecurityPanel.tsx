@@ -1,13 +1,19 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useSmartHome } from '../../context/SmartHomeContext';
+import type { EmergencyKind, SecurityAlert } from '../../types';
 
-const SecurityPanel = ({ theme }) => {
-  const { devices, updateDeviceState } = useSmartHome();
+const ALERT_LABELS: Record<SecurityAlert['type'], { icon: string; label: string }> = {
+  motion: { icon: '🚶', label: 'Hareket algılandı' },
+  door: { icon: '🚪', label: 'Kapı açıldı' },
+  fire: { icon: '🔥', label: 'Yangın alarmı' },
+  medical: { icon: '🏥', label: 'Sağlık acil durumu' },
+  police: { icon: '🚨', label: 'Polis / güvenlik çağrısı' }
+};
+
+const SecurityPanel = () => {
+  const { devices, dispatch } = useSmartHome();
   const [selectedCamera, setSelectedCamera] = useState(1);
-  const [alerts, setAlerts] = useState([
-    { id: 1, type: 'motion', location: 'Oturma Odası', time: '14:23', status: 'active' },
-    { id: 2, type: 'door', location: 'Ana Kapı', time: '13:45', status: 'resolved' },
-  ]);
+  const { alerts } = devices.security;
 
   const cameras = [
     { id: 1, name: 'Ana Giriş', status: 'online', recording: true },
@@ -16,32 +22,26 @@ const SecurityPanel = ({ theme }) => {
     { id: 4, name: 'Garaj', status: 'offline', recording: false }
   ];
 
+  // Sistemi kurmak kapıları da kilitler (bkz. homeReducer).
   const handleArmSystem = () => {
-    const isCurrentlyArmed = devices.security.isArmed;
-    updateDeviceState('security', null, { isArmed: !isCurrentlyArmed });
-    
-    // Sistem aktifleştirilirken tüm kapıları otomatik kilitle 
-    if (!isCurrentlyArmed) {
-      Object.keys(devices.doors).forEach(doorId => {
-        updateDeviceState('doors', doorId, { isLocked: true });
-      });
-    }
+    dispatch({ type: 'SET_SECURITY_ARMED', armed: !devices.security.isArmed });
   };
 
-  const handleEmergency = (type) => {
-    const newAlert = {
-      id: Date.now(),
-      type: 'emergency',
-      location: 'Acil Durum Bildirimi',
-      time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
-      status: 'active'
-    };
-    setAlerts(prev => [newAlert, ...prev]);
-    updateDeviceState('security', null, { isArmed: true });
+  const handleEmergency = (kind: EmergencyKind) => {
+    dispatch({
+      type: 'TRIGGER_EMERGENCY',
+      alert: {
+        id: Date.now(),
+        type: kind,
+        location: 'Acil Durum Bildirimi',
+        time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
+        status: 'active'
+      }
+    });
   };
 
   return (
-    <div className={`space-y-6 animate-fadeIn ${theme}`}>
+    <div className="space-y-6 animate-fadeIn">
       
       {/* 1. Üst Kontrol Barı (Hero Section) */}
       <div className="flex flex-col md:flex-row justify-between items-center bg-slate-900/60 backdrop-blur-xl p-6 rounded-3xl border border-slate-700/50 shadow-2xl">
@@ -51,7 +51,7 @@ const SecurityPanel = ({ theme }) => {
             {devices.security.isArmed && <div className="absolute top-0 right-0 w-4 h-4 bg-emerald-400 rounded-full animate-ping"></div>}
           </div>
           <div>
-            <h2 className="text-2xl font-extrabold text-white">
+            <h2 className="text-2xl font-extrabold text-fg">
               {devices.security.isArmed ? 'Sistem Korumada' : 'Sistem Beklemede'}
             </h2>
             <p className="text-slate-400 text-sm mt-1">
@@ -131,7 +131,7 @@ const SecurityPanel = ({ theme }) => {
               <div key={idx} className="bg-slate-900/40 backdrop-blur-md rounded-2xl p-4 border border-slate-700/50 flex flex-col items-center justify-center text-center hover:bg-slate-800/60 transition-colors">
                 <span className="text-3xl mb-2">{sensor.icon}</span>
                 <span className="text-slate-400 text-xs font-semibold uppercase tracking-wider">{sensor.name}</span>
-                <span className="text-xl font-bold text-white mt-1">{sensor.count} <span className="text-xs text-emerald-400">Aktif</span></span>
+                <span className="text-xl font-bold text-fg mt-1">{sensor.count} <span className="text-xs text-emerald-400">Aktif</span></span>
               </div>
             ))}
           </div>
@@ -145,19 +145,19 @@ const SecurityPanel = ({ theme }) => {
           <div className="bg-slate-900/40 backdrop-blur-md rounded-3xl p-6 border border-slate-700/50">
             <h3 className="text-lg font-bold text-slate-200 mb-6">Erişim Kontrolü</h3>
             <div className="space-y-4">
-              {Object.entries(devices.doors).map(([doorId, door]) => (
-                <div key={doorId} className="flex items-center justify-between p-4 rounded-2xl bg-slate-800/50 border border-slate-700/50 hover:bg-slate-800 transition-colors">
+              {Object.values(devices.doors).map(door => (
+                <div key={door.id} className="flex items-center justify-between p-4 rounded-2xl bg-slate-800/50 border border-slate-700/50 hover:bg-slate-800 transition-colors">
                   <div className="flex items-center gap-4">
                     <div className={`w-12 h-12 rounded-xl flex items-center justify-center text-xl shadow-inner ${door.isLocked ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'}`}>
                       {door.isLocked ? '🔒' : '🔓'}
                     </div>
                     <div>
-                      <h4 className="text-white font-semibold">{door.name}</h4>
+                      <h4 className="text-fg font-semibold">{door.name}</h4>
                       <p className="text-slate-400 text-xs mt-0.5">Son erişim: {door.lastAccess}</p>
                     </div>
                   </div>
                   <button
-                    onClick={() => updateDeviceState('doors', doorId, { isLocked: !door.isLocked })}
+                    onClick={() => dispatch({ type: 'UPDATE_DOOR', id: door.id, patch: { isLocked: !door.isLocked } })}
                     className={`relative inline-flex h-7 w-14 items-center rounded-full transition-colors focus:outline-none ${door.isLocked ? 'bg-emerald-500' : 'bg-rose-500'}`}
                   >
                     <span className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${door.isLocked ? 'translate-x-8' : 'translate-x-1'}`} />
@@ -168,7 +168,7 @@ const SecurityPanel = ({ theme }) => {
           </div>
 
           {/* Acil Durum Panik Butonları */}
-          <div className="bg-rose-950/20 backdrop-blur-md rounded-3xl p-6 border border-rose-900/30">
+          <div className="bg-rose-500/10 dark:bg-rose-950/20 backdrop-blur-md rounded-3xl p-6 border border-rose-500/30 dark:border-rose-900/30">
             <h3 className="text-lg font-bold text-rose-400 mb-4 flex items-center gap-2">
               <span>⚠️</span> Acil Durum Protokolü
             </h3>
@@ -185,6 +185,31 @@ const SecurityPanel = ({ theme }) => {
                 <span className="text-2xl">🚨</span> POLİS / GÜVENLİK
               </button>
             </div>
+          </div>
+
+          {/* Son Olaylar */}
+          <div className="bg-slate-900/40 backdrop-blur-md rounded-3xl p-6 border border-slate-700/50">
+            <h3 className="text-lg font-bold text-slate-200 mb-4">Son Olaylar</h3>
+            {alerts.length === 0 ? (
+              <p className="text-slate-400 text-sm">Kayıtlı olay yok.</p>
+            ) : (
+              <ul className="space-y-2 max-h-64 overflow-y-auto">
+                {alerts.map(alert => (
+                  <li key={alert.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-800/50 border border-slate-700/50">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="text-xl">{ALERT_LABELS[alert.type].icon}</span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-slate-200 truncate">{ALERT_LABELS[alert.type].label}</p>
+                        <p className="text-xs text-slate-400">{alert.location} · {alert.time}</p>
+                      </div>
+                    </div>
+                    <span className={`shrink-0 text-[10px] font-bold px-2 py-1 rounded-full ${alert.status === 'active' ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-400'}`}>
+                      {alert.status === 'active' ? 'Aktif' : 'Çözüldü'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
         </div>

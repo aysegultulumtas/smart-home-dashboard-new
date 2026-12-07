@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
 import { SmartHomeProvider } from './context/SmartHomeContext';
 import Dashboard from './components/Dashboard/Dashboard';
 import ControlPanel from './components/ControlPanel/ControlPanel';
@@ -8,12 +8,24 @@ import AutomationPanel from './components/ControlPanel/AutomationPanel';
 import DevicesPanel from './components/ControlPanel/DevicesPanel';
 import BackgroundEffects from './components/UI/BackgroundEffects';
 import VoiceControl from './components/VoiceControl/VoiceControl';
+import { loadTheme, saveTheme } from './state/storage';
+import type { Theme } from './types';
+
+interface Tab {
+  id: string;
+  name: string;
+  component: ComponentType;
+}
 
 const SmartHomeApp = () => {
-  const [theme, setTheme] = useState('dark');
+  const [theme, setTheme] = useState<Theme>(loadTheme);
   const [activeTab, setActiveTab] = useState('home');
+
+  useEffect(() => {
+    saveTheme(theme);
+  }, [theme]);
   
-  const tabs = [
+  const tabs: Tab[] = [
     { id: 'home', name: 'Ev Planı', component: Dashboard },
     { id: 'control', name: 'Kontrol Paneli', component: ControlPanel },
     { id: 'energy', name: 'Enerji Yönetimi', component: EnergyPanel },
@@ -26,13 +38,13 @@ const SmartHomeApp = () => {
   
   return (
     <SmartHomeProvider>
-      {/* Kök div üzerine 'dark' sınıfı dinamik olarak atanır, böylece Tailwind dark: varyantları aktif olur */}
+      {/* Kök div'e 'dark' veya 'light' sınıfı atanır. 'light' altında gray/slate renk skalası ters çevrilir (bkz. tailwind.config.js). */}
       <div className={`${theme} min-h-screen relative font-sans selection:bg-blue-500 selection:text-white`}>
         
         {/* Arka Plan Efektleri */}
         <BackgroundEffects theme={theme} />
         
-        <div className="relative z-10 min-h-screen bg-slate-950 text-slate-100 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300">
+        <div className="relative z-10 min-h-screen bg-slate-950 text-slate-100 transition-colors duration-300">
           
           {/* Header */}
           <header className="border-b border-slate-800/60 bg-slate-900/40 backdrop-blur-md sticky top-0 z-50">
@@ -96,7 +108,7 @@ const SmartHomeApp = () => {
           {/* Ana İçerik Alanı */}
           <main className="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
             <div className="rounded-2xl bg-slate-900/30 border border-slate-800/50 backdrop-blur-sm p-4 sm:p-6 shadow-xl">
-              <ActiveComponent theme={theme} />
+              <ActiveComponent />
             </div>
           </main>
           

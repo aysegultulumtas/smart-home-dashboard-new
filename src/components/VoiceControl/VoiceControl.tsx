@@ -1,8 +1,8 @@
-import React from 'react';
 import { useSmartHome } from '../../context/SmartHomeContext';
+import type { Theme } from '../../types';
 import './VoiceControl.css';
 
-const VoiceControl = ({ theme }) => {
+const VoiceControl = ({ theme }: { theme: Theme }) => {
   const { 
     isListening, 
     lastCommand, 
