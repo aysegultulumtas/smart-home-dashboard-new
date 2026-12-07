@@ -95,7 +95,7 @@ CI runs lint, format check, type check, tests with coverage thresholds and the b
 
 ## Testing
 
-51 tests cover the reducer, the simulation (determinism, heat balance, energy integration, day rollover, eco savings, vacuum cycle, alerts), the rule engine (time / event / threshold triggers, AND / OR conditions, default rules end to end), the Turkish command parser, the voice hook with a fake `SpeechRecognition`, and UI flows such as creating a rule and keyboard control of the floor plan. Coverage thresholds are enforced in CI, stricter for the core logic (`simulation`, `rules`, `state`, `voice`).
+52 tests cover the reducer, the simulation (determinism, heat balance, energy integration, day rollover, eco savings, vacuum cycle, alerts), the rule engine (time / event / threshold triggers, AND / OR conditions, default rules end to end), the Turkish command parser, the voice hook with a fake `SpeechRecognition`, and UI flows such as creating a rule and keyboard control of the floor plan. Coverage thresholds are enforced in CI, stricter for the core logic (`simulation`, `rules`, `state`, `voice`).
 
 ## Voice commands (Turkish)
 

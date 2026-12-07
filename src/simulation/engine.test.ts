@@ -82,4 +82,12 @@ describe('simülasyon motoru', () => {
     expect(end.security.alerts.length).toBeGreaterThan(0);
     expect(end.log.some((l) => l.kind === 'security')).toBe(true);
   });
+
+  test('dilim ortasında başlayan ilk ölçüm, geçen dakikalara göre ortalanır', () => {
+    const start = at(2026, 0, 5, 10, 7);
+    const kw = totalPowerKw(start);
+    const end = simulate(start, 8, 1); // 10:15'te ilk ölçüm, yalnızca 8 dakikalık veri
+    expect(end.energy.samples).toHaveLength(1);
+    expect(end.energy.samples[0].kw).toBeCloseTo(kw, 5);
+  });
 });

@@ -82,7 +82,7 @@ export const INITIAL_STATE: HomeState = {
     coffee: { isOn: false, cups: 2, schedule: '07:00', waterLevel: 75, beansLevel: 60 }
   },
   sim: { time: Date.now(), speed: 10, running: true, lastMetrics: null },
-  energy: { todayKwh: 0, bucketKwh: 0, ecoSavedKwh: 0, samples: [], days: [] },
+  energy: { todayKwh: 0, bucketKwh: 0, bucketMinutes: 0, ecoSavedKwh: 0, samples: [], days: [] },
   rules: DEFAULT_RULES,
   log: []
 };

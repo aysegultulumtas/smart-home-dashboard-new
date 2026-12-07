@@ -179,6 +179,8 @@ export interface EnergyStats {
   todayKwh: number;
   /** İçinde bulunulan 15 dakikalık dilimde tüketilen enerji. */
   bucketKwh: number;
+  /** Dilimde geçen dakika; simülasyon dilim ortasında başlarsa ilk ortalama doğru kalsın diye. */
+  bucketMinutes: number;
   /** Eko mod sayesinde harcanmayan enerji (bugüne kadar toplam). */
   ecoSavedKwh: number;
   /** Son 24 saat, 15 dakikalık örnekler. */

@@ -2,7 +2,7 @@ import { INITIAL_STATE } from '../data/devices';
 import type { HomeState, Theme } from '../types';
 
 // Durum şekli değiştiğinde sürümü artır: eski kayıt yok sayılır, başlangıç verisi kullanılır.
-const STATE_KEY = 'smart-home:state:v2';
+const STATE_KEY = 'smart-home:state:v3';
 const THEME_KEY = 'smart-home:theme';
 
 export const loadState = (): HomeState => {

@@ -141,7 +141,7 @@ const raiseAlerts = (s: HomeState, events: SensorEvent[]): { state: HomeState; m
 const accumulateEnergy = (s: HomeState, previousTime: number): HomeState => {
   const kwh = totalPowerKw(s) / 60;
   const savedKwh = s.powerMode.mode === 'eco' ? (rawPowerKw(s) - totalPowerKw(s)) / 60 : 0;
-  let { todayKwh, bucketKwh, samples, days } = s.energy;
+  let { todayKwh, bucketKwh, bucketMinutes, samples, days } = s.energy;
 
   if (dateKey(s.sim.time) !== dateKey(previousTime)) {
     days = [...days, { date: dateKey(previousTime), kwh: todayKwh }].slice(-MAX_DAYS);
@@ -149,13 +149,23 @@ const accumulateEnergy = (s: HomeState, previousTime: number): HomeState => {
   }
   todayKwh += kwh;
   bucketKwh += kwh;
+  bucketMinutes += 1;
   if (minuteOfDay(s.sim.time) % SAMPLE_EVERY_MIN === 0) {
-    samples = [...samples, { time: s.sim.time, kw: bucketKwh * (60 / SAMPLE_EVERY_MIN) }].slice(-MAX_SAMPLES);
+    samples = [...samples, { time: s.sim.time, kw: bucketKwh / (bucketMinutes / 60) }].slice(-MAX_SAMPLES);
     bucketKwh = 0;
+    bucketMinutes = 0;
   }
   return {
     ...s,
-    energy: { ...s.energy, todayKwh, bucketKwh, samples, days, ecoSavedKwh: s.energy.ecoSavedKwh + savedKwh }
+    energy: {
+      ...s.energy,
+      todayKwh,
+      bucketKwh,
+      bucketMinutes,
+      samples,
+      days,
+      ecoSavedKwh: s.energy.ecoSavedKwh + savedKwh
+    }
   };
 };
 
