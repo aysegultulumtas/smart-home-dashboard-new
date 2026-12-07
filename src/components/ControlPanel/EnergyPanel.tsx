@@ -1,128 +1,202 @@
 import { useState } from 'react';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { useSmartHome } from '../../context/SmartHomeContext';
+import { formatNumber, formatTl } from '../../lib/format';
+import { POWER_MODE_LABELS } from '../../rules/describe';
+import { TARIFF_TL_PER_KWH, powerBreakdown, totalPowerKw } from '../../simulation/power';
+import { dateKey, formatClock, minuteOfDay } from '../../simulation/time';
 import type { PowerModeName } from '../../types';
+import { Card, EmptyState, SegmentedControl, Stat } from '../ui';
 
-const POWER_MODES: PowerModeName[] = ['normal', 'eco', 'performance'];
+type Period = 1 | 7 | 30;
+
+const PERIODS: { value: Period; label: string }[] = [
+  { value: 1, label: 'Bugün' },
+  { value: 7, label: '7 gün' },
+  { value: 30, label: '30 gün' }
+];
+
+const MODE_HINTS: Record<PowerModeName, string> = {
+  normal: 'Cihazlar tam güçte çalışır.',
+  eco: 'Cihaz yükleri %15 azaltılır; sabit yük etkilenmez.',
+  performance: 'Cihaz yükleri %10 artar.'
+};
+
+const AXIS_TICK = { fill: 'rgb(var(--muted-foreground))', fontSize: 11 };
+
+const shortDate = (key: string) => {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' }).format(new Date(y, m - 1, d));
+};
+
+const ChartTooltip = ({ title, value }: { title: string; value: string }) => (
+  <div className="rounded-md border border-border bg-card px-3 py-2 text-xs shadow-sm">
+    <p className="text-muted-foreground">{title}</p>
+    <p className="mt-0.5 font-semibold tabular-nums text-foreground">{value}</p>
+  </div>
+);
 
 const EnergyPanel = () => {
   const { devices, dispatch } = useSmartHome();
-  const [selectedPeriod, setSelectedPeriod] = useState('day');
+  const [period, setPeriod] = useState<Period>(1);
+  const { todayKwh, days, samples, ecoSavedKwh } = devices.energy;
 
-  const energyData = {
-    current: 2.4,
-    daily: 45.2,
-    weekly: 315.8,
-    monthly: 1247.5,
-    peak: 4.8,
-    low: 0.8,
-    savings: 15.2
-  };
-
-  const periods = [
-    { id: 'day', name: 'Günlük', data: energyData.daily },
-    { id: 'week', name: 'Haftalık', data: energyData.weekly },
-    { id: 'month', name: 'Aylık', data: energyData.monthly }
+  const pastDays = period === 1 ? [] : days.slice(-(period - 1));
+  const periodKwh = todayKwh + pastDays.reduce((sum, d) => sum + d.kwh, 0);
+  const dailyBars = [
+    ...days.slice(-(period === 30 ? 29 : 6)).map((d) => ({ ...d, partial: false })),
+    { date: dateKey(devices.sim.time), kwh: todayKwh, partial: true }
   ];
 
-  const deviceConsumption = [
-    { name: 'Klima', consumption: 3.2, percentage: 35, isOn: devices.airConditioner.isOn },
-    { name: 'Termostat', consumption: 2.5, percentage: 27, isOn: devices.thermostat.isOn },
-    { name: 'Aydınlatma', consumption: 1.8, percentage: 20, isOn: true },
-    { name: 'Akıllı TV', consumption: 0.8, percentage: 9, isOn: devices.smartDevices.smartTV.isOn },
-  ];
+  // X ekseninde yalnızca 00, 06, 12, 18 gibi tam saatler
+  const hourTicks = samples.filter((s) => minuteOfDay(s.time) % 360 === 0).map((s) => s.time);
+
+  const breakdown = powerBreakdown(devices).sort((a, b) => b.watts - a.watts);
+  const totalWatts = breakdown.reduce((sum, i) => sum + i.watts, 0);
+  const maxWatts = breakdown[0]?.watts ?? 1;
 
   return (
-    <div className="p-6 rounded-2xl backdrop-blur-md border transition-all duration-300 bg-gray-900/80 border-gray-800 text-fg">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 pb-4 border-b border-gray-700/30 gap-4">
-        <div>
-          <h2 className="text-2xl font-bold">Enerji Yönetimi</h2>
-          <p className="text-sm opacity-70">Anlık tüketim ve detaylı enerji analitiği</p>
-        </div>
-        <div className="flex gap-2">
-          {periods.map(period => (
-            <button
-              key={period.id}
-              onClick={() => setSelectedPeriod(period.id)}
-              className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
-                selectedPeriod === period.id
-                  ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30'
-                  : 'bg-gray-800 hover:bg-gray-700'
-              }`}
-            >
-              {period.name}
-            </button>
-          ))}
-        </div>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SegmentedControl label="Dönem" options={PERIODS} value={period} onChange={setPeriod} />
+        <p className="text-xs text-muted-foreground">Örnek tarife: {formatTl(TARIFF_TL_PER_KWH)} / kWh</p>
       </div>
 
-      {/* Özet Kartları (Bento Box) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div className="p-5 rounded-2xl border bg-gray-800/50 border-gray-700/50">
-          <span className="text-sm opacity-70">Anlık Tüketim</span>
-          <div className="text-3xl font-extrabold mt-2 text-blue-500">{energyData.current} kW</div>
-          <div className="text-xs text-green-500 mt-1">● Normal seviyede</div>
-        </div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Stat label="Anlık tüketim" value={formatNumber(totalPowerKw(devices), 2)} unit="kW" />
+        <Stat label="Dönem tüketimi" value={formatNumber(periodKwh)} unit="kWh" />
+        <Stat label="Dönem maliyeti" value={formatTl(periodKwh * TARIFF_TL_PER_KWH)} />
+        <Stat
+          label="Eko mod tasarrufu"
+          value={formatNumber(ecoSavedKwh, 2)}
+          unit="kWh"
+          hint={`${formatTl(ecoSavedKwh * TARIFF_TL_PER_KWH)} · toplam`}
+        />
+      </div>
 
-        <div className="p-5 rounded-2xl border bg-gray-800/50 border-gray-700/50">
-          <span className="text-sm opacity-70">Seçilen Dönem Toplamı</span>
-          <div className="text-3xl font-extrabold mt-2 text-purple-500">
-            {periods.find(p => p.id === selectedPeriod)?.data} kWh
+      <Card title="Son 24 saat" description="15 dakikalık ortalama güç (kW)">
+        {samples.length < 2 ? (
+          <EmptyState>Veri toplanıyor. Simülasyon her 15 dakikada bir ölçüm ekler.</EmptyState>
+        ) : (
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={samples} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                <CartesianGrid vertical={false} stroke="rgb(var(--border))" />
+                <XAxis
+                  dataKey="time"
+                  type="number"
+                  domain={['dataMin', 'dataMax']}
+                  ticks={hourTicks}
+                  tickFormatter={formatClock}
+                  tick={AXIS_TICK}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} width={36} tickFormatter={(v: number) => formatNumber(v, 1)} />
+                <Tooltip
+                  cursor={{ stroke: 'rgb(var(--muted-foreground))', strokeWidth: 1 }}
+                  content={({ active, payload }) =>
+                    active && payload?.[0] ? (
+                      <ChartTooltip
+                        title={formatClock(Number(payload[0].payload.time))}
+                        value={`${formatNumber(Number(payload[0].value), 2)} kW`}
+                      />
+                    ) : null
+                  }
+                />
+                <Area
+                  type="monotone"
+                  dataKey="kw"
+                  stroke="rgb(var(--chart))"
+                  strokeWidth={2}
+                  fill="rgb(var(--chart))"
+                  fillOpacity={0.1}
+                  isAnimationActive={false}
+                  activeDot={{ r: 4, strokeWidth: 2, stroke: 'rgb(var(--card))' }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
           </div>
-          <div className="text-xs opacity-70 mt-1">Önceki döneme göre %12 düşüş</div>
-        </div>
+        )}
+      </Card>
 
-        <div className="p-5 rounded-2xl border bg-gray-800/50 border-gray-700/50">
-          <span className="text-sm opacity-70">Tasarruf Oranı</span>
-          <div className="text-3xl font-extrabold mt-2 text-green-500">%{energyData.savings}</div>
-          <div className="text-xs text-green-500 mt-1">Eko mod aktifken kazanç</div>
-        </div>
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card title="Günlük tüketim" description="kWh · son çubuk bugünün devam eden toplamı" className="lg:col-span-2">
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={dailyBars} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+                <CartesianGrid vertical={false} stroke="rgb(var(--border))" />
+                <XAxis dataKey="date" tickFormatter={shortDate} tick={AXIS_TICK} axisLine={false} tickLine={false} minTickGap={16} />
+                <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} width={36} />
+                <Tooltip
+                  cursor={{ fill: 'rgb(var(--muted))' }}
+                  content={({ active, payload }) => {
+                    const row = payload?.[0]?.payload as (typeof dailyBars)[number] | undefined;
+                    return active && row ? (
+                      <ChartTooltip
+                        title={row.partial ? `${shortDate(row.date)} (devam ediyor)` : shortDate(row.date)}
+                        value={`${formatNumber(row.kwh)} kWh · ${formatTl(row.kwh * TARIFF_TL_PER_KWH)}`}
+                      />
+                    ) : null;
+                  }}
+                />
+                <Bar dataKey="kwh" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false}>
+                  {dailyBars.map((d) => (
+                    <Cell key={d.date} fill="rgb(var(--chart))" fillOpacity={d.partial ? 0.45 : 1} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <details className="mt-3 text-xs">
+            <summary className="cursor-pointer text-muted-foreground">Tablo olarak göster</summary>
+            <table className="mt-2 w-full tabular-nums">
+              <thead className="text-left text-muted-foreground">
+                <tr>
+                  <th className="py-1 font-medium">Tarih</th>
+                  <th className="py-1 text-right font-medium">kWh</th>
+                  <th className="py-1 text-right font-medium">Maliyet</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dailyBars.map((d) => (
+                  <tr key={d.date} className="border-t border-border">
+                    <td className="py-1">{shortDate(d.date)}{d.partial ? ' (bugün)' : ''}</td>
+                    <td className="py-1 text-right">{formatNumber(d.kwh)}</td>
+                    <td className="py-1 text-right">{formatTl(d.kwh * TARIFF_TL_PER_KWH)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        </Card>
+
+        <Card title="Güç modu">
+          <SegmentedControl
+            label="Güç modu"
+            options={(Object.keys(POWER_MODE_LABELS) as PowerModeName[]).map((m) => ({ value: m, label: POWER_MODE_LABELS[m] }))}
+            value={devices.powerMode.mode}
+            onChange={(mode) => dispatch({ type: 'UPDATE_DEVICE', category: 'powerMode', patch: { mode } })}
+          />
+          <p className="mt-3 text-xs text-muted-foreground">{MODE_HINTS[devices.powerMode.mode]}</p>
+        </Card>
       </div>
 
-      {/* Cihaz Bazlı Dağılım */}
-      <div className="mb-8">
-        <h3 className="text-lg font-semibold mb-4">Cihaz Bazlı Tüketim Dağılımı</h3>
-        <div className="space-y-4">
-          {deviceConsumption.map((item, index) => (
-            <div key={index} className="p-4 rounded-xl border flex items-center justify-between bg-gray-800/30 border-gray-700/40">
-              <div className="flex items-center gap-4">
-                <span className={`w-3 h-3 rounded-full ${item.isOn ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></span>
-                <div>
-                  <h4 className="font-medium">{item.name}</h4>
-                  <span className="text-xs opacity-70">{item.consumption} kW ({item.percentage}%)</span>
-                </div>
+      <Card title="Cihaz bazlı anlık çekiş" description="Güç modu uygulanmadan, watt">
+        <ul className="space-y-3">
+          {breakdown.map((item) => (
+            <li key={item.key} className="grid grid-cols-[8rem_1fr_6rem] items-center gap-3 text-sm sm:grid-cols-[10rem_1fr_7rem]">
+              <span className="truncate">{item.label}</span>
+              <div className="h-2 rounded-full bg-muted" aria-hidden>
+                <div className="h-full rounded-full bg-chart" style={{ width: `${(item.watts / maxWatts) * 100}%` }} />
               </div>
-              <span className={`text-xs px-3 py-1 rounded-full font-medium ${item.isOn ? 'bg-green-500/10 text-green-500' : 'bg-gray-500/10 text-gray-400'}`}>
-                {item.isOn ? 'Çalışıyor' : 'Kapalı'}
+              <span className="text-right tabular-nums text-muted-foreground">
+                {Math.round(item.watts)} W · %{Math.round((item.watts / totalWatts) * 100)}
               </span>
-            </div>
+            </li>
           ))}
-        </div>
-      </div>
-
-      {/* Güç Modu Kontrolleri */}
-      <div className="p-6 rounded-2xl border bg-gradient-to-r from-blue-900/20 to-purple-900/20 border-blue-500/20">
-        <h3 className="text-lg font-semibold mb-3">Güç Yönetimi Modu</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {POWER_MODES.map(mode => (
-            <button
-              key={mode}
-              onClick={() => dispatch({ type: 'UPDATE_DEVICE', category: 'powerMode', patch: { mode } })}
-              className={`p-4 rounded-xl border text-left transition-all ${
-                devices.powerMode.mode === mode
-                  ? 'border-blue-500 bg-blue-500/10 shadow-md'
-                  : 'border-gray-700 bg-gray-800/50 hover:bg-gray-800'
-              }`}
-            >
-              <div className="font-semibold capitalize">
-                {mode === 'normal' ? 'Normal' : mode === 'eco' ? 'Eko' : 'Performans'}
-              </div>
-              <div className="text-xs opacity-70 mt-1">
-                {mode === 'normal' ? 'Dengeli tüketim' : mode === 'eco' ? 'Maksimum tasarruf' : 'Yüksek performans'}
-              </div>
-            </button>
-          ))}
-        </div>
-      </div>
+        </ul>
+      </Card>
     </div>
   );
 };

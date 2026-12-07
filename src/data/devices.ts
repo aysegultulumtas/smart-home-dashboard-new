@@ -1,4 +1,5 @@
 import type { HomeState } from '../types';
+import { DEFAULT_RULES } from './rules';
 
 export const INITIAL_STATE: HomeState = {
   lights: {
@@ -25,19 +26,15 @@ export const INITIAL_STATE: HomeState = {
     sensors: { motion: 6, door: 4, window: 8, smoke: 3 },
     recordingMode: 'auto'
   },
-  powerMode: {
-    mode: 'normal', savings: 0, totalConsumption: 150, dailyUsage: 45.2, monthlyBill: 285,
-    carbonFootprint: 12.5, peakHours: '18:00-22:00', currentUsage: 2.3,
-    solarPanels: { isActive: true, production: 25.8, efficiency: 87 }
-  },
-  weather: { inside: 22, outside: 18, humidity: 45, airQuality: 'İyi', forecast: 'Güneşli' },
+  powerMode: { mode: 'normal' },
+  weather: { inside: 22, outside: 18, humidity: 45, aqi: 40, airQuality: 'İyi', forecast: 'Güneşli' },
   scenes: {
-    movie: { name: 'Film Modu', active: false, description: 'Loş ışık ve optimal ses ayarları' },
-    sleep: { name: 'Uyku Modu', active: false, description: 'Tüm ışıklar kapalı, güvenlik aktif' },
-    party: { name: 'Parti Modu', active: false, description: 'Parlak ışıklar ve yüksek ses' },
-    away: { name: 'Dış Mekân', active: false, description: 'Güvenlik modu ve enerji tasarrufu' },
-    work: { name: 'Çalışma Modu', active: false, description: 'Optimum aydınlatma ve sessizlik' },
-    study: { name: 'Odak Modu', active: false, description: 'Odaklanma için ideal ortam' }
+    movie: { name: 'Film', active: false, description: 'Loş ışık ve optimal ses ayarları' },
+    sleep: { name: 'Uyku', active: false, description: 'Tüm ışıklar kapalı, güvenlik aktif' },
+    party: { name: 'Parti', active: false, description: 'Parlak ışıklar ve yüksek ses' },
+    away: { name: 'Evden çıkış', active: false, description: 'Güvenlik modu ve enerji tasarrufu' },
+    work: { name: 'Çalışma', active: false, description: 'Optimum aydınlatma ve sessizlik' },
+    study: { name: 'Odak', active: false, description: 'Odaklanma için ideal ortam' }
   },
   smartDevices: {
     musicSystem: { isOn: false, volume: 50, currentSong: 'Müzik yok', playlist: 'Favoriler', bass: 50, treble: 50, balance: 0 },
@@ -52,5 +49,9 @@ export const INITIAL_STATE: HomeState = {
     smartMirror: { isOn: false, showWeather: true, showNews: true, showCalendar: true, brightness: 80 },
     airPurifier: { isOn: false, mode: 'auto', filterLife: 85, airQuality: 'Good', fanSpeed: 2 },
     coffee: { isOn: false, cups: 2, schedule: '07:00', waterLevel: 75, beansLevel: 60 }
-  }
+  },
+  sim: { time: Date.now(), speed: 10, running: true, lastMetrics: null },
+  energy: { todayKwh: 0, bucketKwh: 0, ecoSavedKwh: 0, samples: [], days: [] },
+  rules: DEFAULT_RULES,
+  log: []
 };

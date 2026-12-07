@@ -1,41 +1,83 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, test } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 import App from './App';
 
+const openPage = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
 describe('App', () => {
-  test('başlığı ve sekmeleri gösterir', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test('marka ve bölüm gezinmesini gösterir', () => {
     render(<App />);
-    expect(screen.getByRole('heading', { name: 'Akıllı Ev Sistemi' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Güvenlik' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Akıllı Ev' })).toBeInTheDocument();
+    openPage('Güvenlik');
+    expect(screen.getByRole('heading', { level: 2, name: 'Güvenlik' })).toBeInTheDocument();
   });
 
   test('tema değişir ve kaydedilir', () => {
-    const { container } = render(<App />);
-    expect(container.firstElementChild).toHaveClass('dark');
+    render(<App />);
+    expect(document.documentElement).toHaveClass('dark');
 
-    fireEvent.click(screen.getByRole('button', { name: /Açık Tema/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Açık tema' })[0]);
 
-    expect(container.firstElementChild).toHaveClass('light');
+    expect(document.documentElement).not.toHaveClass('dark');
     expect(localStorage.getItem('smart-home:theme')).toBe('light');
   });
 
   test('cihaz durumu sayfa yenilense de korunur', () => {
     const first = render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Kontrol Paneli' }));
-    fireEvent.click(screen.getByRole('button', { name: /Tüm Işıkları Aç/ }));
+    openPage('Kontrol');
+    fireEvent.click(screen.getByRole('button', { name: 'Tüm ışıkları aç' }));
     first.unmount();
 
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Kontrol Paneli' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Ev Planı' }));
-    expect(screen.getAllByText('💡 Işık Açık')).toHaveLength(4);
+    expect(screen.getAllByText(/Işık açık/)).toHaveLength(4);
   });
 
-  test('acil durum butonu olayı Son Olaylar listesine ekler', () => {
+  test('simülasyon saati her saniye ilerler, duraklatılınca durur', () => {
+    vi.useFakeTimers();
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: 'Güvenlik' }));
-    fireEvent.click(screen.getByRole('button', { name: /YANGIN/ }));
+    const clock = () => screen.getByLabelText('Simülasyon saati').textContent;
+    const start = clock();
+
+    act(() => vi.advanceTimersByTime(1000));
+    const afterTick = clock();
+    expect(afterTick).not.toBe(start);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Simülasyonu duraklat' }));
+    act(() => vi.advanceTimersByTime(5000));
+    expect(clock()).toBe(afterTick);
+  });
+
+  test('acil durum butonu olayı kaydeder ve sistemi kurar', () => {
+    render(<App />);
+    openPage('Güvenlik');
+    fireEvent.click(screen.getByRole('button', { name: 'Yangın' }));
     expect(screen.getByText('Yangın alarmı')).toBeInTheDocument();
-    expect(screen.getByText('Sistem Korumada')).toBeInTheDocument();
+    expect(screen.getByText('Sistem kurulu')).toBeInTheDocument();
+  });
+
+  test('yeni kural formu doğrular ve kuralı listeye ekler', () => {
+    render(<App />);
+    openPage('Otomasyon');
+    fireEvent.click(screen.getByRole('button', { name: 'Yeni kural' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Kural adı gerekli.');
+
+    fireEvent.change(screen.getByLabelText('Ad'), { target: { value: 'Akşam aydınlatması' } });
+    fireEvent.change(screen.getByLabelText('Tetikleme saati'), { target: { value: '19:30' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+
+    expect(screen.getByRole('heading', { name: 'Akşam aydınlatması' })).toBeInTheDocument();
+    expect(screen.getByText('Saat 19:30 olduğunda')).toBeInTheDocument();
+  });
+
+  test('enerji sayfası veri yokken boş durum gösterir', () => {
+    render(<App />);
+    openPage('Enerji');
+    expect(screen.getByText(/Veri toplanıyor/)).toBeInTheDocument();
   });
 });

@@ -1,5 +1,5 @@
 import type {
-  Door, DoorId, HomeState, Light, LightId, SceneId, SecurityAlert,
+  Door, DoorId, HomeState, Light, LightId, Rule, SceneId, SecurityAlert, SimSpeed,
   SingleDeviceCategory, SmartDevices, SwitchableSmartDeviceId
 } from '../types';
 
@@ -13,7 +13,13 @@ export type HomeAction =
   /** Sistemi kurmak tüm kapıları da kilitler. */
   | { type: 'SET_SECURITY_ARMED'; armed: boolean }
   /** Acil durum: alarmı listeye ekler ve sistemi kurar (kapılar kilitlenmez, tahliye engellenmesin). */
-  | { type: 'TRIGGER_EMERGENCY'; alert: SecurityAlert };
+  | { type: 'TRIGGER_EMERGENCY'; alert: SecurityAlert }
+  | { type: 'SET_SIM_SPEED'; speed: SimSpeed }
+  | { type: 'SET_SIM_RUNNING'; running: boolean }
+  /** Aynı id'li kural varsa günceller, yoksa ekler. */
+  | { type: 'SAVE_RULE'; rule: Rule }
+  | { type: 'DELETE_RULE'; id: string }
+  | { type: 'TOGGLE_RULE'; id: string };
 
 const patchAll = <K extends string, T>(items: Record<K, T>, patch: Partial<T>): Record<K, T> =>
   Object.fromEntries(Object.entries(items).map(([id, item]) => [id, { ...(item as T), ...patch }])) as Record<K, T>;
@@ -90,5 +96,20 @@ export const homeReducer = (state: HomeState, action: HomeAction): HomeState => 
         ...state,
         security: { ...state.security, isArmed: true, alerts: [action.alert, ...state.security.alerts] }
       };
+    case 'SET_SIM_SPEED':
+      return { ...state, sim: { ...state.sim, speed: action.speed } };
+    case 'SET_SIM_RUNNING':
+      return { ...state, sim: { ...state.sim, running: action.running } };
+    case 'SAVE_RULE': {
+      const exists = state.rules.some((r) => r.id === action.rule.id);
+      return {
+        ...state,
+        rules: exists ? state.rules.map((r) => (r.id === action.rule.id ? action.rule : r)) : [...state.rules, action.rule]
+      };
+    }
+    case 'DELETE_RULE':
+      return { ...state, rules: state.rules.filter((r) => r.id !== action.id) };
+    case 'TOGGLE_RULE':
+      return { ...state, rules: state.rules.map((r) => (r.id === action.id ? { ...r, enabled: !r.enabled } : r)) };
   }
 };

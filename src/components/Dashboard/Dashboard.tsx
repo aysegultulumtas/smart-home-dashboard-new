@@ -1,261 +1,209 @@
-import { useState } from 'react';
+import { Minus, Plus } from 'lucide-react';
+import type { KeyboardEvent } from 'react';
 import { useSmartHome } from '../../context/SmartHomeContext';
+import { formatNumber } from '../../lib/format';
+import { isHeating, totalPowerKw } from '../../simulation/power';
+import { formatClock } from '../../simulation/time';
 import type { LightId } from '../../types';
-import './Dashboard.css';
+import { Badge, Button, Card, EmptyState, Stat, Switch } from '../ui';
 
 interface Room {
-  id: string;
+  id: LightId;
   name: string;
   x: number;
   y: number;
   width: number;
   height: number;
-  lightId: LightId;
-  devices: string[];
 }
+
+const ROOMS: Room[] = [
+  { id: 'livingRoom', name: 'Oturma odası', x: 0, y: 0, width: 340, height: 200 },
+  { id: 'kitchen', name: 'Mutfak', x: 340, y: 0, width: 260, height: 200 },
+  { id: 'bedroom', name: 'Yatak odası', x: 0, y: 200, width: 380, height: 160 },
+  { id: 'bathroom', name: 'Banyo', x: 380, y: 200, width: 220, height: 160 }
+];
+
+const VACUUM_STATUS = { cleaning: 'Temizliyor', charging: 'Şarj oluyor', idle: 'Beklemede' } as const;
 
 const Dashboard = () => {
   const { devices, dispatch } = useSmartHome();
-  const [hoveredRoom, setHoveredRoom] = useState<string | null>(null);
-  const [selectedRoom, setSelectedRoom] = useState<string | null>(null);
-  
-  const rooms: Record<string, Room> = {
-    livingRoom: { 
-      id: 'livingRoom', 
-      name: 'Oturma Odası', 
-      x: 100, 
-      y: 100, 
-      width: 300, 
-      height: 200, 
-      lightId: 'livingRoom',
-      devices: ['lights', 'thermostat', 'smartTV', 'musicSystem'] 
-    },
-    kitchen: { 
-      id: 'kitchen', 
-      name: 'Mutfak', 
-      x: 400, 
-      y: 100, 
-      width: 300, 
-      height: 200, 
-      lightId: 'kitchen',
-      devices: ['lights', 'airConditioner', 'dishwasher', 'coffee'] 
-    },
-    bedroom: { 
-      id: 'bedroom', 
-      name: 'Yatak Odası', 
-      x: 100, 
-      y: 300, 
-      width: 300, 
-      height: 200, 
-      lightId: 'bedroom',
-      devices: ['lights', 'curtains'] 
-    },
-    bathroom: { 
-      id: 'bathroom', 
-      name: 'Banyo', 
-      x: 400, 
-      y: 300, 
-      width: 300, 
-      height: 200, 
-      lightId: 'bathroom',
-      devices: ['lights'] 
+  const { weather, thermostat, robotVacuum: vacuum, security } = devices;
+  const toggleLight = (id: LightId) =>
+    dispatch({ type: 'UPDATE_LIGHT', id, patch: { isOn: !devices.lights[id].isOn } });
+  const setTarget = (temperature: number) =>
+    dispatch({ type: 'UPDATE_DEVICE', category: 'thermostat', patch: { temperature: Math.min(30, Math.max(10, temperature)) } });
+  const activeAlerts = security.alerts.filter((a) => a.status === 'active').length;
+
+  const onRoomKey = (e: KeyboardEvent, id: LightId) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      toggleLight(id);
     }
   };
 
   return (
-    <div className="dashboard">
-      <div className="dashboard-header">
-        <div>
-          <h2>Ev Planı ve Kontrol</h2>
-          <p>Akıllı evinizin kat planı ve anlık oda durumları</p>
-        </div>
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Stat
+          label="İç sıcaklık"
+          value={formatNumber(weather.inside)}
+          unit="°C"
+          hint={thermostat.isOn ? `Hedef ${thermostat.temperature} °C · ${isHeating(devices) ? 'ısıtılıyor' : 'beklemede'}` : 'Termostat kapalı'}
+        />
+        <Stat label="Dış sıcaklık" value={formatNumber(weather.outside)} unit="°C" hint={`Nem %${Math.round(weather.humidity)}`} />
+        <Stat
+          label="Anlık tüketim"
+          value={formatNumber(totalPowerKw(devices), 2)}
+          unit="kW"
+          hint={`Bugün ${formatNumber(devices.energy.todayKwh)} kWh`}
+        />
+        <Stat
+          label="Güvenlik"
+          value={security.isArmed ? 'Kurulu' : 'Devre dışı'}
+          hint={activeAlerts > 0 ? `${activeAlerts} aktif alarm` : 'Aktif alarm yok'}
+        />
       </div>
 
-      {/* SVG Kat Planı */}
-      <div className="floor-plan-container mb-8 overflow-x-auto">
-        <svg viewBox="0 0 800 600" className="w-full h-auto min-w-[600px] border border-gray-700/30 rounded-2xl bg-gray-900/40 backdrop-blur-md">
-          <defs>
-            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="6" result="blur" />
-              <feComposite in="SourceGraphic" in2="blur" operator="over" />
-            </filter>
-            <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
-              <feDropShadow dx="0" dy="4" stdDeviation="4" floodOpacity="0.3" />
-            </filter>
-          </defs>
-
-          {/* Odalar */}
-          {Object.values(rooms).map((room) => {
-            const isSelected = selectedRoom === room.id;
-            const isHovered = hoveredRoom === room.id;
-            const lightIsOn = devices.lights[room.lightId]?.isOn;
-
-            return (
-              <g 
-                key={room.id}
-                onMouseEnter={() => setHoveredRoom(room.id)}
-                onMouseLeave={() => setHoveredRoom(null)}
-                onClick={() => setSelectedRoom(selectedRoom === room.id ? null : room.id)}
-                style={{ cursor: 'pointer' }}
-              >
-                {/* Oda Arka Planı */}
-                <rect
-                  x={room.x}
-                  y={room.y}
-                  width={room.width}
-                  height={room.height}
-                  rx="12"
-                  className={`transition-all duration-300 ${
-                    isSelected ? 'fill-blue-900/40 stroke-blue-500' : isHovered ? 'fill-gray-800/60 stroke-gray-600' : 'fill-gray-900/60 stroke-gray-800'
-                  }`}
-                  strokeWidth="2"
-                />
-
-                {/* Oda Başlığı */}
-                <text
-                  x={room.x + 20}
-                  y={room.y + 35}
-                  className="text-sm font-bold fill-gray-200"
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card title="Kat planı" description="Bir odaya tıklayarak ışığını açıp kapatın" className="lg:col-span-2">
+          <svg viewBox="0 0 600 360" className="h-auto w-full" role="group" aria-label="Kat planı">
+            {ROOMS.map((room) => {
+              const light = devices.lights[room.id];
+              return (
+                <g
+                  key={room.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={light.isOn}
+                  aria-label={`${room.name} ışığı`}
+                  onClick={() => toggleLight(room.id)}
+                  onKeyDown={(e) => onRoomKey(e, room.id)}
+                  className="group cursor-pointer outline-none"
                 >
-                  {room.name}
-                </text>
-
-                {/* Işık Butonu / Göstergesi (Titremeyi Önleyen Hitbox Yapısıyla) */}
-                <g 
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    dispatch({ type: 'UPDATE_LIGHT', id: room.lightId, patch: { isOn: !lightIsOn } });
-                  }}
-                  style={{ cursor: 'pointer' }}
-                >
-                  {/* Görünmeyen Geniş Hitbox (Titreşimi ve imleç kaymasını engeller) */}
-                  <circle 
-                    cx={room.x + room.width - 40} 
-                    cy={room.y + 40} 
-                    r="24" 
-                    fill="transparent" 
+                  <rect
+                    x={room.x + 1}
+                    y={room.y + 1}
+                    width={room.width - 2}
+                    height={room.height - 2}
+                    className={
+                      light.isOn
+                        ? 'fill-warning/10 stroke-border transition-colors'
+                        : 'fill-transparent stroke-border transition-colors group-hover:fill-muted/60'
+                    }
+                    strokeWidth={2}
                   />
-                  {/* Dış Halka */}
-                  <circle 
-                    cx={room.x + room.width - 40} 
-                    cy={room.y + 40} 
-                    r="14" 
-                    fill={lightIsOn ? "#F59E0B" : "#4B5563"} 
-                    className="stroke-gray-800"
-                    strokeWidth="2.5"
-                    filter={lightIsOn ? "url(#glow)" : "url(#shadow)"}
+                  <rect
+                    x={room.x + 6}
+                    y={room.y + 6}
+                    width={room.width - 12}
+                    height={room.height - 12}
+                    rx={4}
+                    className="fill-none stroke-primary opacity-0 group-focus-visible:opacity-100"
+                    strokeWidth={2}
                   />
-                  {/* İç Nokta */}
-                  {lightIsOn && (
-                    <circle 
-                      cx={room.x + room.width - 40} 
-                      cy={room.y + 40} 
-                      r="6" 
-                      fill="#FEF3C7" 
-                    />
-                  )}
+                  <text x={room.x + 20} y={room.y + 34} className="fill-foreground text-[14px] font-semibold">
+                    {room.name}
+                  </text>
+                  <circle
+                    cx={room.x + 24}
+                    cy={room.y + room.height - 26}
+                    r={5}
+                    className={light.isOn ? 'fill-warning' : 'fill-muted-foreground/40'}
+                  />
+                  <text x={room.x + 36} y={room.y + room.height - 22} className="fill-muted-foreground text-[12px]">
+                    {light.isOn ? `Işık açık · %${light.brightness}` : 'Işık kapalı'}
+                  </text>
                 </g>
+              );
+            })}
+          </svg>
+        </Card>
 
-                {/* Oda Durum Özeti */}
-                <text
-                  x={room.x + 20}
-                  y={room.y + room.height - 25}
-                  className="text-xs fill-gray-400"
-                >
-                  {lightIsOn ? '💡 Işık Açık' : '💡 Işık Kapalı'}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
+        <Card title="Cihazlar" bodyClassName="divide-y divide-border p-0">
+          <div className="space-y-2 px-5 py-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium">Robot süpürge</p>
+                <p className="text-xs text-muted-foreground">{VACUUM_STATUS[vacuum.status]}</p>
+              </div>
+              <Button
+                size="sm"
+                onClick={() =>
+                  dispatch({
+                    type: 'UPDATE_DEVICE',
+                    category: 'robotVacuum',
+                    patch: vacuum.status === 'cleaning' ? { isOn: false, status: 'idle' } : { isOn: true, status: 'cleaning', isCharging: false }
+                  })
+                }
+              >
+                {vacuum.status === 'cleaning' ? 'Durdur' : 'Başlat'}
+              </Button>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted" aria-hidden>
+                <div className="h-full rounded-full bg-success" style={{ width: `${vacuum.batteryLevel}%` }} />
+              </div>
+              <span className="tabular-nums">%{Math.round(vacuum.batteryLevel)}</span>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between px-5 py-4">
+            <div>
+              <p className="text-sm font-medium">Termostat</p>
+              <div className="mt-1 flex items-center gap-1.5">
+                <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setTarget(thermostat.temperature - 1)} aria-label="Hedef sıcaklığı azalt">
+                  <Minus className="h-3.5 w-3.5" />
+                </Button>
+                <span className="w-12 text-center text-sm tabular-nums">{thermostat.temperature} °C</span>
+                <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setTarget(thermostat.temperature + 1)} aria-label="Hedef sıcaklığı artır">
+                  <Plus className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+            <Switch
+              label="Termostat"
+              checked={thermostat.isOn}
+              onChange={(isOn) => dispatch({ type: 'UPDATE_DEVICE', category: 'thermostat', patch: { isOn } })}
+            />
+          </div>
+
+          <div className="flex items-center justify-between px-5 py-4">
+            <p className="text-sm font-medium">Klima</p>
+            <Switch
+              label="Klima"
+              checked={devices.airConditioner.isOn}
+              onChange={(isOn) => dispatch({ type: 'UPDATE_DEVICE', category: 'airConditioner', patch: { isOn } })}
+            />
+          </div>
+
+          <div className="flex items-center justify-between px-5 py-4">
+            <p className="text-sm font-medium">Müzik sistemi</p>
+            <Switch
+              label="Müzik sistemi"
+              checked={devices.smartDevices.musicSystem.isOn}
+              onChange={(isOn) => dispatch({ type: 'UPDATE_SMART_DEVICE', id: 'musicSystem', patch: { isOn } })}
+            />
+          </div>
+        </Card>
       </div>
 
-      {/* Seçilen Oda Detayları veya Hızlı Kontroller */}
-      <div className="p-6 rounded-2xl border bg-gray-900/80 border-gray-800">
-        <h3 className="text-lg font-bold mb-4">
-          {selectedRoom ? `${rooms[selectedRoom].name} Detayları` : 'Genel Cihaz Durumları'}
-        </h3>
-        
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-          {/* Robot Süpürge Kartı */}
-          <div className="p-4 rounded-xl border border-gray-700/30 bg-gray-800/20 flex flex-col justify-between">
-            <div>
-              <span className="text-2xl">🤖</span>
-              <h4 className="font-semibold mt-2">Robot Süpürge</h4>
-              <p className="text-xs opacity-70 mt-1">
-                Durum: {devices.robotVacuum?.isOn ? 'Temizlik Yapıyor' : 'Beklemede'}
-              </p>
-            </div>
-            <button
-              onClick={() => dispatch({ type: 'UPDATE_DEVICE', category: 'robotVacuum', patch: { isOn: !devices.robotVacuum.isOn } })}
-              className={`mt-4 py-2 px-4 rounded-lg font-medium text-sm transition-all ${
-                devices.robotVacuum?.isOn ? 'bg-red-500 text-white' : 'bg-blue-600 text-white'
-              }`}
-            >
-              {devices.robotVacuum?.isOn ? 'Durdur' : 'Başlat'}
-            </button>
-          </div>
-
-          {/* Termostat Kartı */}
-          <div className="p-4 rounded-xl border border-gray-700/30 bg-gray-800/20 flex flex-col justify-between">
-            <div>
-              <span className="text-2xl">🌡️</span>
-              <h4 className="font-semibold mt-2">Termostat</h4>
-              <p className="text-xs opacity-70 mt-1">Sıcaklık: {devices.thermostat?.temperature || 22}°C</p>
-            </div>
-            <div className="flex gap-2 mt-4">
-              <button
-                onClick={() => dispatch({ type: 'UPDATE_DEVICE', category: 'thermostat', patch: { temperature: devices.thermostat.temperature - 1 } })}
-                className="flex-1 bg-gray-700 hover:bg-gray-600 py-1 rounded text-fg font-bold"
-              >
-                -
-              </button>
-              <button
-                onClick={() => dispatch({ type: 'UPDATE_DEVICE', category: 'thermostat', patch: { temperature: devices.thermostat.temperature + 1 } })}
-                className="flex-1 bg-gray-700 hover:bg-gray-600 py-1 rounded text-fg font-bold"
-              >
-                +
-              </button>
-            </div>
-          </div>
-
-          {/* Güvenlik Kartı */}
-          <div className="p-4 rounded-xl border border-gray-700/30 bg-gray-800/20 flex flex-col justify-between">
-            <div>
-              <span className="text-2xl">🔒</span>
-              <h4 className="font-semibold mt-2">Güvenlik Sistemi</h4>
-              <p className="text-xs opacity-70 mt-1">
-                {devices.security?.isArmed ? 'Aktif (Korunuyor)' : 'Devre Dışı'}
-              </p>
-            </div>
-            <button
-              onClick={() => dispatch({ type: 'SET_SECURITY_ARMED', armed: !devices.security.isArmed })}
-              className={`mt-4 py-2 px-4 rounded-lg font-medium text-sm transition-all ${
-                devices.security?.isArmed ? 'bg-emerald-600 text-white' : 'bg-amber-600 text-white'
-              }`}
-            >
-              {devices.security?.isArmed ? 'Güvenliği Kapat' : 'Güvenliği Aç'}
-            </button>
-          </div>
-
-          {/* Müzik Sistemi Kartı */}
-          <div className="p-4 rounded-xl border border-gray-700/30 bg-gray-800/20 flex flex-col justify-between">
-            <div>
-              <span className="text-2xl">🎵</span>
-              <h4 className="font-semibold mt-2">Müzik Sistemi</h4>
-              <p className="text-xs opacity-70 mt-1">Ses: {devices.smartDevices?.musicSystem?.volume || 40}%</p>
-            </div>
-            <button
-              onClick={() => dispatch({ type: 'UPDATE_SMART_DEVICE', id: 'musicSystem', patch: { isOn: !devices.smartDevices.musicSystem.isOn } })}
-              className={`mt-4 py-2 px-4 rounded-lg font-medium text-sm transition-all ${
-                devices.smartDevices.musicSystem.isOn ? 'bg-purple-600 text-white' : 'bg-gray-700 text-fg'
-              }`}
-            >
-              {devices.smartDevices?.musicSystem?.isOn ? 'Kapat' : 'Müziği Aç'}
-            </button>
-          </div>
-        </div>
-      </div>
+      <Card title="Son olaylar" description="Kural tetiklenmeleri, alarmlar ve cihaz bildirimleri">
+        {devices.log.length === 0 ? (
+          <EmptyState>Henüz olay yok. Simülasyon ilerledikçe kural tetiklenmeleri burada görünür.</EmptyState>
+        ) : (
+          <ul className="divide-y divide-border">
+            {devices.log.slice(0, 5).map((entry) => (
+              <li key={entry.id} className="flex items-center gap-3 py-2 text-sm first:pt-0 last:pb-0">
+                <span className="w-12 shrink-0 text-xs tabular-nums text-muted-foreground">{formatClock(entry.time)}</span>
+                <Badge tone={entry.kind === 'security' ? 'danger' : entry.kind === 'rule' ? 'primary' : 'neutral'}>
+                  {entry.kind === 'security' ? 'Alarm' : entry.kind === 'rule' ? 'Kural' : 'Cihaz'}
+                </Badge>
+                <span className="min-w-0 truncate">{entry.message}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
     </div>
   );
 };
